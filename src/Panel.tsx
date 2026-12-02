@@ -114,9 +114,11 @@ function RoomRow({ f, rank, wanted }: { f: RoomFamily; rank: number; wanted: boo
   const [hover, setHover] = useState(false)
   const [t1, t2, t3] = familyRooms(f)
   return (
-    <span style={{ position: 'relative', opacity: wanted ? 1 : 0.6 }} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
+    // No opacity on this wrapper: it would also fade the tooltip and put it
+    // under the rows that follow.
+    <span style={{ position: 'relative', zIndex: hover ? 50 : 'auto' }} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
       <span style={{ color: dim, marginRight: 6 }}>{rank}.</span>
-      {t3}
+      <span style={{ color: wanted ? undefined : dim }}>{t3}</span>
       {hover && (
         <span
           style={{
@@ -124,11 +126,13 @@ function RoomRow({ f, rank, wanted }: { f: RoomFamily; rank: number; wanted: boo
             left: 0,
             top: '100%',
             marginTop: 6,
-            zIndex: 10,
+            zIndex: 50,
             width: 300,
             padding: '8px 10px',
             borderRadius: 6,
-            background: 'var(--bg, #0c0e12)',
+            // Solid: Scalpel's theme backgrounds are translucent.
+            background: '#14171d',
+            color: '#e8e8e8',
             border: `1px solid ${accent}`,
             boxShadow: '0 4px 14px rgba(0,0,0,0.5)',
             lineHeight: 1.45,
@@ -137,11 +141,11 @@ function RoomRow({ f, rank, wanted }: { f: RoomFamily; rank: number; wanted: boo
           }}
         >
           <span style={{ display: 'block', fontWeight: 600, marginBottom: 4 }}>{t3}</span>
-          <span style={{ display: 'block', color: dim, fontSize: 11, marginBottom: 6 }}>
+          <span style={{ display: 'block', color: '#9aa0a8', fontSize: 11, marginBottom: 6 }}>
             Tier 1 {t1} → tier 2 {t2} → tier 3 {t3}
           </span>
           <span style={{ display: 'block' }}>{ROOM_INFO[f]}</span>
-          {!wanted && <span style={{ display: 'block', color: dim, marginTop: 6, fontSize: 11 }}>Below the line: the advice ignores it.</span>}
+          {!wanted && <span style={{ display: 'block', color: '#9aa0a8', marginTop: 6, fontSize: 11 }}>Below the line: the advice ignores it.</span>}
         </span>
       )}
     </span>
