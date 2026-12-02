@@ -4,14 +4,14 @@ A [Scalpel](https://github.com/scalpelpoe/scalpel) plugin for Path of Exile 1 th
 
 Press the hotkey while the temple screen is open. A small box appears at the right edge of the game:
 
-![Badges](docs/overlay-badges.png)
+![Badges](docs/overlay-badges-door.png)
 
 - **Top line:** the architect to kill. **LEFT** (red) / **RIGHT** (blue) is the architect's side in the incursion panel; **CHANGE** (green) / **UPGRADE** (yellow) is what killing them does to the room.
-- **Arrow:** the direction of the door to open from this room (UP, DOWN, LEFT, RIGHT or a diagonal such as UP RIGHT). **BACKUP** marks a backup door: the room's shortest link to the Entrance needs no door here, so it opens a second route instead.
+- **DOOR (below the divider):** the direction of the door to open from this room (UP, DOWN, LEFT, RIGHT or a diagonal such as UP RIGHT). **BACKUP** marks a backup door: the room's shortest link to the Entrance needs no door here, so it opens a second route instead.
 
 Nothing else is drawn. Press the hotkey again (or Esc) to hide it.
 
-![Example](docs/overlay-example.webp)
+![Example](docs/overlay-example-door.webp)
 
 ## Strategy
 

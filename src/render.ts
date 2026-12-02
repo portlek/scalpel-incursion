@@ -4,6 +4,7 @@ import type { Prim } from './prims'
 
 const BG = '#101014'
 const BORDER = '#C8A060'
+const LABEL = '#9AA0A8'
 const FONT = "'Segoe UI', system-ui, sans-serif"
 
 /** Width of `text` at `size` px, bold. */
@@ -80,7 +81,7 @@ export function renderSvg(prims: Prim[], w: number, h: number, measure: Measure 
         const titleW = p.title.reduce((sum, [t]) => sum + measure(t, titleSize), 0)
         const capW = measure(p.caption[0], capSize)
         const bw = Math.max(Math.max(titleW, capW) + px(30), px(190))
-        const bh = px(214)
+        const bh = px(222)
         const bx = Math.max(0, w - p.margin - bw)
         const cx = bx + bw / 2
         out.push(box(bx, p.y, bw, bh))
@@ -89,12 +90,22 @@ export function renderSvg(prims: Prim[], w: number, h: number, measure: Measure 
           `<text x="${r(cx)}" y="${r(p.y + px(10))}" text-anchor="middle" dominant-baseline="hanging" font-size="${titleSize}" xml:space="preserve">${spans}</text>`,
         )
         out.push(
-          `<text x="${r(cx)}" y="${r(p.y + px(178))}" text-anchor="middle" dominant-baseline="hanging" fill="${p.caption[1]}" font-size="${capSize}">${esc(p.caption[0])}</text>`,
+          `<text x="${r(cx)}" y="${r(p.y + px(186))}" text-anchor="middle" dominant-baseline="hanging" fill="${p.caption[1]}" font-size="${capSize}">${esc(p.caption[0])}</text>`,
+        )
+        // Divider labelled DOOR: the arrow below is the door, not the architect.
+        const dy = p.y + px(68)
+        const labelSize = px(16)
+        const labelX = bx + px(14)
+        // + letter-spacing (4 x 1px) and a gap; measure() ignores letter-spacing.
+        const lineX = labelX + measure('DOOR', labelSize) * 1.1 + 4 + px(10)
+        out.push(
+          `<text x="${r(labelX)}" y="${r(dy)}" dominant-baseline="central" fill="${LABEL}" font-size="${labelSize}" letter-spacing="1">DOOR</text>`,
+          `<line x1="${r(lineX)}" y1="${r(dy)}" x2="${r(bx + bw - px(14))}" y2="${r(dy)}" stroke="${BORDER}" stroke-opacity="0.6" stroke-width="${Math.max(1, px(2))}"/>`,
         )
         // One door: an arrow through the centre. Several: arrows out from the centre.
         const ccx = cx
-        const ccy = p.y + px(116)
-        const [t1, t2] = p.arrows.length === 1 ? [-42, 42] : [14, 52]
+        const ccy = p.y + px(128)
+        const [t1, t2] = p.arrows.length === 1 ? [-38, 38] : [12, 46]
         for (const [ux, uy] of p.arrows) {
           out.push(arrow(ccx + ux * t1 * p.s, ccy + uy * t1 * p.s, ccx + ux * t2 * p.s, ccy + uy * t2 * p.s, p.caption[1], px(10)))
         }
