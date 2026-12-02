@@ -2,6 +2,10 @@
  * End-to-end check on saved temple screenshots: tesseract OCR + pixel reading +
  * decision, against what the original Rust tool (Windows OCR) read from the
  * same images. Writes annotated PNGs to test-output/.
+ *
+ * temple3 and temple4 were taken with the old Rust overlay's text box on
+ * screen (left of the badge); temple1 and temple5 are clean, so README
+ * images come from those.
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import sharp from 'sharp'
