@@ -27,6 +27,14 @@ import { backup as backupDoor, plan, reachable } from './plan'
 import type { Prim } from './prims'
 import { type Config, findRoom, isWanted, levenshtein, normalize, type Room } from './rooms'
 
+/** Text bands of the incursion panel, in reference-frame px [x0, y0, x1, y1]:
+ *  room title, right architect, left architect. */
+const PANEL_BANDS: [number, number, number, number][] = [
+  [1222, 72, 1728, 112],
+  [1440, 108, 1728, 200],
+  [1222, 276, 1460, 372],
+]
+
 
 export interface Analysis {
   prims: Prim[]
@@ -166,7 +174,8 @@ export async function analyze(img: RgbaImage, ocr: Ocr, cfg: Config): Promise<An
   const W = img.width
   const H = img.height
   // The UI scales with the window height and is centred horizontally.
-  const titleLines = await ocrFrame(img, ocr, [W / 2 - 0.13 * H, 0.055 * H, 0.26 * H, 0.04 * H], 2.5 * up, TITLE_INK)
+  // "N Incursions Remaining" alone places the layout (the UI scales with the
+  // window height); the title, a slower read, is only needed without it.
   const remainingLines = await ocrFrame(img, ocr, [W / 2 - 0.25 * H, 0.69 * H, 0.5 * H, 0.09 * H], up)
   let title: [number, number] | null = null
   let remaining: [number, number] | null = null
@@ -177,6 +186,7 @@ export async function analyze(img: RgbaImage, ocr: Ocr, cfg: Config): Promise<An
       remainingCount = parseRemaining(l.text)
     }
   }
+  const titleLines = remaining ? [] : await ocrFrame(img, ocr, [W / 2 - 0.13 * H, 0.055 * H, 0.26 * H, 0.04 * H], 2.5 * up, TITLE_INK)
   for (const l of titleLines) {
     // Centre of "TEMPLE OF ATZOATL" only, ignoring junk read beside the plate.
     const first = l.words.find((w) => levenshtein(normalize(w.text), 'temple') <= 2)
@@ -198,14 +208,24 @@ export async function analyze(img: RgbaImage, ocr: Ocr, cfg: Config): Promise<An
 
   // 2. Room names on the map: OCR each box's name (lower part, below the tier
   // numeral, inside the frame: the selected room's bright frame would wash out the text).
-  const slotRoom: (Room | null)[] = []
-  const slotText: string[] = []
-  for (let i = 0; i < SLOT_COUNT; i++) {
-    const [cx, cy] = slotCenter(i)
-    const lines = await ocrRegion(img, ocr, lay, [cx - BOX_W / 2 + 2, cy - 4, cx + BOX_W / 2 - 2, cy + BOX_H / 2 - 3], 3, MAP_INK, 'block')
-    slotText[i] = lines.map((l) => l.text).join(' ')
-    slotRoom[i] = findRoom(slotText[i])
-  }
+  // The incursion panel (step 4) is read alongside: it is the slowest call,
+  // so it is queued first.
+  // The "(Kill to ...)" lines are light grey and the room title teal; the
+  // 'teal' ink keeps both and drops the gold architect names and artwork.
+  // Only three bands of the panel hold text: the room title on top, the right
+  // architect top right and the left architect bottom left. The room drawing
+  // in the middle is skipped: it is most of the area and only yields junk.
+  const panelRead = Promise.all(
+    PANEL_BANDS.map((band) => ocrRegion(img, ocr, lay, band, 3, PANEL_INK)),
+  ).then((bands) => bands.flat())
+  const slotLines = await Promise.all(
+    Array.from({ length: SLOT_COUNT }, (_, i) => {
+      const [cx, cy] = slotCenter(i)
+      return ocrRegion(img, ocr, lay, [cx - BOX_W / 2 + 2, cy - 4, cx + BOX_W / 2 - 2, cy + BOX_H / 2 - 3], 3, MAP_INK, 'block')
+    }),
+  )
+  const slotText = slotLines.map((lines) => lines.map((l) => l.text).join(' '))
+  const slotRoom: (Room | null)[] = slotText.map((t) => findRoom(t))
   const display = (i: number, room: (Room | null)[]) => room[i]?.name ?? (slotText[i] || '?')
 
   // 3. Current room (gold frame) and existing connections.
@@ -218,14 +238,12 @@ export async function analyze(img: RgbaImage, ocr: Ocr, cfg: Config): Promise<An
   const conn: Edge[] = edges().filter(([a, b]) => connected(img, lay, a, b))
 
   // 4. The incursion panel: room title and the two architects.
-  // The "(Kill to ...)" lines are light grey and the room title teal; the
-  // 'teal' ink keeps both and drops the gold architect names and artwork.
-  const panel = await ocrRegion(img, ocr, lay, [1222, 48, 1728, 436], 3, PANEL_INK)
+  const panel = await panelRead
   const choices: Choice[] = []
   const choiceX: number[] = []
   let panelTitle: Room | null = null
   for (const [text, rect] of clusters(panel)) {
-    log.push(`panel: ${JSON.stringify(text)}`)
+    log.push(`panel: ${JSON.stringify(text)} @${rect.map(Math.round).join(",")}`)
     const c = parseChoice(text)
     if (c) {
       choices.push(c)

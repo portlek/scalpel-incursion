@@ -5,7 +5,7 @@ import { createWorker } from 'tesseract.js'
 import { analyze } from './analyze'
 import { GRAY } from './decide'
 import type { RgbaImage } from './image'
-import { type Ocr, tesseractOcr } from './ocr'
+import { type Ocr, ocrPool, tesseractOcr } from './ocr'
 import type { Prim } from './prims'
 import { canvasMeasure, renderSvg } from './render'
 import { loadConfig, STORAGE_LAST_LOG } from './settings'
@@ -15,20 +15,25 @@ type HostExtras = { onOverlayVisibility?: (handler: (visible: boolean) => void) 
 
 let ocrPromise: Promise<Ocr> | null = null
 
-/** One tesseract worker per overlay window, created on first use (the first
- *  run downloads the OCR engine and English data from jsDelivr; the browser
- *  caches them after that). */
+/** Tesseract workers run in parallel; each one reads one image at a time. */
+const WORKERS = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1))
+
+/** A small pool of tesseract workers per overlay window, created on first use
+ *  (the first run downloads the OCR engine and English data from jsDelivr;
+ *  the browser caches them after that). */
 function getOcr(): Promise<Ocr> {
-  ocrPromise ??= createWorker('eng', 1).then((worker) =>
-    tesseractOcr(worker, (img: RgbaImage) => {
-      const canvas = document.createElement('canvas')
-      canvas.width = img.width
-      canvas.height = img.height
-      const image = canvas.getContext('2d')!.createImageData(img.width, img.height)
-      image.data.set(img.data)
-      canvas.getContext('2d')!.putImageData(image, 0, 0)
-      return canvas
-    }),
+  const encode = (img: RgbaImage) => {
+    const canvas = document.createElement('canvas')
+    canvas.width = img.width
+    canvas.height = img.height
+    const ctx2d = canvas.getContext('2d')!
+    const image = ctx2d.createImageData(img.width, img.height)
+    image.data.set(img.data)
+    ctx2d.putImageData(image, 0, 0)
+    return canvas
+  }
+  ocrPromise ??= Promise.all(Array.from({ length: WORKERS }, () => createWorker('eng', 1))).then((workers) =>
+    ocrPool(workers.map((w) => tesseractOcr(w, encode))),
   )
   ocrPromise.catch(() => (ocrPromise = null))
   return ocrPromise
@@ -63,16 +68,24 @@ export function mountOverlay(ctx: ScalpelPluginContext, container: HTMLElement):
     const id = ++run
     layer.innerHTML = '' // nothing of ours in the capture
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+    const t0 = performance.now()
     const cap = await ctx.captureGameWindow()
+    const tCap = performance.now()
     if (id !== run) return
     if (!cap) return // PoE not focused
     pending(cap, ocrPromise ? 'reading' : 'loading OCR')
     try {
       const [ocr, cfg] = await Promise.all([getOcr(), loadConfig(ctx)])
+      const tOcr = performance.now()
       const img: RgbaImage = { width: cap.width, height: cap.height, data: cap.pixels }
       const a = await analyze(img, ocr, cfg)
+      const tEnd = performance.now()
       if (id !== run) return
       show(renderSvg(a.prims, cap.width, cap.height, measure), cap)
+      const ms = (from: number, to: number) => `${Math.round(to - from)} ms`
+      a.log.push(
+        `time: capture ${ms(t0, tCap)}, OCR start ${ms(tCap, tOcr)}, analysis ${ms(tOcr, tEnd)} (${WORKERS} workers, ${cap.width}x${cap.height})`,
+      )
       void ctx.storage.set(STORAGE_LAST_LOG, { at: Date.now(), log: a.log })
     } catch (e) {
       ctx.log('incursion: analysis failed', e)

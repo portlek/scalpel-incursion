@@ -15,7 +15,7 @@ import { analyze, doorDir } from '../src/analyze'
 import { CYAN, titleParts } from '../src/decide'
 import type { Prim } from '../src/prims'
 import type { RgbaImage } from '../src/image'
-import { OCR_PARAMS, type Ocr, tesseractOcr } from '../src/ocr'
+import { type Ocr, ocrPool, tesseractOcr } from '../src/ocr'
 import { renderSvg } from '../src/render'
 import { DEFAULT_CONFIG } from '../src/rooms'
 
@@ -53,29 +53,29 @@ const CASES: Record<string, Expected> = {
   },
 }
 
-let worker: Worker
+let workers: Worker[] = []
 let ocr: Ocr
 
 beforeAll(async () => {
-  worker = await createWorker('eng', 1, { cachePath: 'node_modules/.cache/tesseract' })
-  await worker.setParameters(OCR_PARAMS)
+  // Same shape as the overlay: a pool of workers read side by side.
+  workers = await Promise.all([0, 1, 2].map(() => createWorker('eng', 1, { cachePath: 'node_modules/.cache/tesseract' })))
   let n = 0
-  ocr = tesseractOcr(worker, (img) => {
+  const encode = (img: RgbaImage) => {
     const png = sharp(Buffer.from(img.data.buffer, img.data.byteOffset, img.data.byteLength), {
       raw: { width: img.width, height: img.height, channels: 4 },
-    })
-      .png()
+    }).png()
     // DUMP=1 saves every image sent to tesseract.
     if (process.env.DUMP) {
       mkdirSync('test-output/ocr', { recursive: true })
       void png.clone().toFile(`test-output/ocr/${String(n++).padStart(3, '0')}.png`)
     }
     return png.toBuffer()
-  })
+  }
+  ocr = ocrPool(workers.map((w) => tesseractOcr(w, encode)))
 }, 120_000)
 
 afterAll(async () => {
-  await worker?.terminate()
+  await Promise.all(workers.map((w) => w.terminate()))
 })
 
 async function load(path: string): Promise<RgbaImage> {

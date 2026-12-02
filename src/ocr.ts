@@ -70,3 +70,19 @@ export function tesseractOcr(
     return p
   }
 }
+
+/** Spreads calls over several OCR engines (each runs one call at a time):
+ *  every call goes to the engine with the fewest calls waiting. */
+export function ocrPool(engines: Ocr[]): Ocr {
+  const load = engines.map(() => 0)
+  return async (img, layout) => {
+    let i = 0
+    for (let j = 1; j < engines.length; j++) if (load[j] < load[i]) i = j
+    load[i]++
+    try {
+      return await engines[i](img, layout)
+    } finally {
+      load[i]--
+    }
+  }
+}
