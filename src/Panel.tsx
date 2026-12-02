@@ -1,7 +1,7 @@
 import type { ScalpelPluginContext } from '@scalpelpoe/plugin-sdk'
 import { useEffect, useState } from 'react'
 import { type Config, DEFAULT_CONFIG, type SFamily } from './rooms'
-import { type LastLog, loadConfig, STORAGE_LAST_LOG, STORAGE_ORDER, STORAGE_PRICES } from './settings'
+import { type LastLog, loadConfig, STORAGE_LAST_LOG, STORAGE_ORDER } from './settings'
 
 const T3_ROOM: Record<SFamily, string> = {
   Atziri: 'Cradle of Creation',
@@ -42,7 +42,6 @@ export function Panel({ ctx }: { ctx: ScalpelPluginContext }) {
 
   const save = (next: Config) => {
     setCfg(next)
-    void ctx.storage.set(STORAGE_PRICES, next.prices)
     void ctx.storage.set(STORAGE_ORDER, next.order)
   }
   const reorder = (from: number, to: number) => {
@@ -63,8 +62,9 @@ export function Panel({ ctx }: { ctx: ScalpelPluginContext }) {
       <div style={box}>
         <div style={{ fontWeight: 600, marginBottom: 6 }}>Room priority</div>
         <div style={{ color: 'var(--text-dim, #9aa0a8)', marginBottom: 8, lineHeight: 1.5 }}>
-          Drag to reorder, most wanted first. Each result is valued as its tier 3 price × the chance to reach tier 3 with the incursions
-          left; when two results are worth the same, the higher one here wins.
+          Drag to reorder (or use the arrows), most wanted first. The advice follows this order: it kills the architect whose result is
+          highest here, upgrades a room rather than replacing it with one of the same family, and skips rooms that can no longer reach
+          tier 3 with the incursions left.
         </div>
         {cfg && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxWidth: 420 }}>
@@ -94,7 +94,7 @@ export function Panel({ ctx }: { ctx: ScalpelPluginContext }) {
                 }}
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: '14px 18px 1fr 80px 18px 18px',
+                  gridTemplateColumns: '14px 18px 1fr 18px 18px',
                   alignItems: 'center',
                   gap: 6,
                   padding: '4px 6px',
@@ -108,18 +108,6 @@ export function Panel({ ctx }: { ctx: ScalpelPluginContext }) {
                 <span style={{ color: 'var(--text-dim, #9aa0a8)', letterSpacing: -2 }}>⋮⋮</span>
                 <span style={{ color: 'var(--text-dim, #9aa0a8)' }}>{i + 1}.</span>
                 <span>{T3_ROOM[f]}</span>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                  <input
-                    type="number"
-                    min={0}
-                    value={cfg.prices[f]}
-                    draggable={false}
-                    onDragStart={(e) => e.preventDefault()}
-                    onChange={(e) => save({ ...cfg, prices: { ...cfg.prices, [f]: Math.max(0, Number(e.target.value) || 0) } })}
-                    style={{ width: 56, background: 'var(--bg-card, #15181e)', color: 'inherit', border: '1px solid var(--border, #2a2f38)', borderRadius: 4, padding: '2px 4px', cursor: 'text' }}
-                  />
-                  <span style={{ color: 'var(--text-dim, #9aa0a8)' }}>c</span>
-                </label>
                 <button type="button" title="Move up" disabled={i === 0} onClick={() => reorder(i, i - 1)} style={{ ...iconButton, opacity: i === 0 ? 0.3 : 1 }}>
                   ▲
                 </button>
@@ -134,7 +122,7 @@ export function Panel({ ctx }: { ctx: ScalpelPluginContext }) {
                 </button>
               </div>
             ))}
-            <button type="button" onClick={() => save({ prices: { ...DEFAULT_CONFIG.prices }, order: [...DEFAULT_CONFIG.order] })} style={{ ...linkButton, alignSelf: 'start', marginTop: 4 }}>
+            <button type="button" onClick={() => save({ order: [...DEFAULT_CONFIG.order] })} style={{ ...linkButton, alignSelf: 'start', marginTop: 4 }}>
               Reset to defaults
             </button>
           </div>

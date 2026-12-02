@@ -1,7 +1,6 @@
 import type { ScalpelPluginContext } from '@scalpelpoe/plugin-sdk'
-import { type Config, DEFAULT_PRICES, S_FAMILIES, type SFamily } from './rooms'
+import { type Config, S_FAMILIES, type SFamily } from './rooms'
 
-export const STORAGE_PRICES = 'prices'
 export const STORAGE_ORDER = 'order'
 export const STORAGE_LAST_LOG = 'lastLog'
 
@@ -10,18 +9,10 @@ export interface LastLog {
   log: string[]
 }
 
-/** The user's prices and family order; anything missing or invalid falls back to the defaults. */
+/** The player's family order; missing or invalid entries fall back to the default. */
 export async function loadConfig(ctx: ScalpelPluginContext): Promise<Config> {
-  const [storedPrices, storedOrder] = await Promise.all([
-    ctx.storage.get<Record<string, unknown>>(STORAGE_PRICES).catch(() => null),
-    ctx.storage.get<unknown>(STORAGE_ORDER).catch(() => null),
-  ])
-  const prices = { ...DEFAULT_PRICES }
-  for (const f of S_FAMILIES) {
-    const v = storedPrices?.[f]
-    if (typeof v === 'number' && Number.isFinite(v) && v >= 0) prices[f] = v
-  }
-  return { prices, order: cleanOrder(storedOrder) }
+  const stored = await ctx.storage.get<unknown>(STORAGE_ORDER).catch(() => null)
+  return { order: cleanOrder(stored) }
 }
 
 /** Every S tier family exactly once: stored ones first, in their order, then any missing. */

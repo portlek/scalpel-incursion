@@ -36,40 +36,24 @@ export interface Room {
   sTier: boolean
 }
 
-/** The S tier families, in priority order (highest first). */
+/** The S tier families, in the default priority order (highest first:
+ *  the most expensive tier 3 temples first). */
 export const S_FAMILIES = ['Atziri', 'Gems', 'Corrupting', 'Sacrificing', 'Currency'] as const
 export type SFamily = (typeof S_FAMILIES)[number]
 
-/** Tier 3 temple prices in chaos (user's list, 2026-11-22). Editable in the tab. */
-export type Prices = Record<SFamily, number>
-export const DEFAULT_PRICES: Prices = {
-  Atziri: 500,
-  Gems: 200,
-  Corrupting: 200,
-  Sacrificing: 50,
-  Currency: 0,
-}
-
 /** What the user can change in the plugin tab. */
 export interface Config {
-  /** Tier 3 temple price per family, in chaos. */
-  prices: Prices
-  /** S tier families, most wanted first (breaks ties between equal values). */
+  /** S tier families, most wanted first. Advice follows this order. */
   order: SFamily[]
 }
 
-export const DEFAULT_CONFIG: Config = { prices: DEFAULT_PRICES, order: [...S_FAMILIES] }
+export const DEFAULT_CONFIG: Config = { order: [...S_FAMILIES] }
 
 /** Tie-break between S tier families: higher is preferred. Default order is
  *  Cradle of Creation > Gems > Corrupting > Sacrificing > Currency. */
 export function priority(r: Room, order: readonly SFamily[] = S_FAMILIES): number {
   const i = (order as readonly string[]).indexOf(r.family)
   return i < 0 ? 0 : order.length - i
-}
-
-/** Market price (chaos) of a temple with this room's family at tier 3. */
-export function price(r: Room, prices: Prices): number {
-  return r.sTier ? (prices[r.family as SFamily] ?? 0) : 0
 }
 
 /** [family, S tier?, [tier 1, tier 2, tier 3]] — names follow

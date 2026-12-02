@@ -1,6 +1,6 @@
 /** Which architect to kill: parsing the incursion panel and valuing the results. */
 
-import { type Config, levenshtein, matchRoomPrefix, normalize, price, priority, type Room } from './rooms'
+import { type Config, levenshtein, matchRoomPrefix, normalize, priority, type Room } from './rooms'
 
 export const GREEN = '#40FF70'
 export const CYAN = '#00E5FF'
@@ -112,40 +112,31 @@ export function reachT3(tier: number, o: Outlook): number {
   return Math.max(0, 1 - fewer)
 }
 
-/** Expected chaos value of a room: its tier 3 price times the chance of getting there. */
-export function worth(r: Room | null, o: Outlook, cfg: Config): number {
-  return r?.sTier ? price(r, cfg.prices) * reachT3(r.tier, o) : 0
-}
-
 type Key = number[]
 function cmp(a: Key, b: Key): number {
   for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i]
   return 0
 }
 
-/** Ordering of room outcomes: expected value, then S tier, then the family
- *  priority (the user's order; default Cradle > Gems > Corrupting > Sacrificing
- *  > Currency), then tier. */
+/** Ordering of room outcomes, following the player's family order: an S tier
+ *  room that can still reach tier 3 with the incursions left comes first, then
+ *  the family's place in the order, then the tier (so an upgrade beats a fresh
+ *  room of the same family). Non S rooms rank lowest. */
 function rank(r: Room | null, o: Outlook, cfg: Config): Key {
-  const w = Math.round(worth(r, o, cfg) * 100)
-  return r ? [w, r.sTier ? 1 : 0, priority(r, cfg.order), r.tier] : [w, 0, 0, 0]
+  if (!r?.sTier) return [0, 0, 0]
+  return [reachT3(r.tier, o) > 0 ? 1 : 0, priority(r, cfg.order), r.tier]
 }
 
 /**
  * Kill the architect whose result is the best S tier room, judged by `rank`;
  * keep the room when no result beats it; if nothing is S tier the choice does
- * not matter. Among improving results, a family the temple does not have yet
- * (`others`: the rooms in every other position) comes first. When nothing is S
- * tier and one result is a non S upgrade, change the room instead (reroll).
+ * not matter. When nothing is S tier and one result is a non S upgrade, change
+ * the room instead (reroll).
  */
-export function decide(cur: Room | null, choices: Choice[], others: Room[], o: Outlook, cfg: Config): Verdict {
+export function decide(cur: Room | null, choices: Choice[], o: Outlook, cfg: Config): Verdict {
   const curRank = rank(cur, o, cfg)
   const improves = (c: Choice) => !!c.target?.sTier && cmp(rank(c.target, o, cfg), curRank) > 0
-  const novel = (c: Choice) => !!c.target && !others.some((x) => x.family === c.target!.family)
-  const key = (c: Choice): Key => {
-    const imp = improves(c) ? 1 : 0
-    return [imp, imp && novel(c) ? 1 : 0, ...rank(c.target, o, cfg), c.kind === 'upgrade' ? 1 : 0]
-  }
+  const key = (c: Choice): Key => [improves(c) ? 1 : 0, ...rank(c.target, o, cfg), c.kind === 'upgrade' ? 1 : 0]
   // Like Rust's max_by_key: the last of equal maxima wins.
   let best: Choice | null = null
   for (const c of choices) if (!best || cmp(key(c), key(best)) >= 0) best = c

@@ -79,51 +79,47 @@ describe('decide', () => {
   })
 
   it('decisions', () => {
-    const d = (cur: string, cs: Choice[]) => killed(decide(room(cur), cs, [], MID, P))
+    const d = (cur: string, cs: Choice[]) => killed(decide(room(cur), cs, MID, P))
     expect(d('Cellar', [choice('change', 'Hatchery'), choice('change', 'Vault')])).toBe('Vault')
     expect(d('Vault', [choice('upgrade', 'Treasury'), choice('change', 'Hall of Locks')])).toBe('Treasury')
     expect(d('Guardhouse', [choice('upgrade', 'Barracks'), choice('change', 'Corruption Chamber')])).toBe('Corruption Chamber')
     expect(d('Locus of Corruption', [choice('change', 'Vault'), choice('change', 'Hatchery')])).toBe('none')
     expect(d('Guardhouse', [choice('upgrade', 'Barracks'), choice('change', 'Hatchery')])).toBe('Hatchery')
-    expect(decide(room('Guardhouse'), [choice('change', 'Hatchery'), choice('upgrade', 'Barracks')], [], MID, P).type).toBe('reroll')
+    expect(decide(room('Guardhouse'), [choice('change', 'Hatchery'), choice('upgrade', 'Barracks')], MID, P).type).toBe('reroll')
     expect(d('Guardhouse', [choice('change', 'Cellar'), choice('change', 'Hatchery')])).toBe('any')
   })
 
-  it('two S tier choices', () => {
-    const others = (names: string[]) => names.map(room).filter((r): r is Room => !!r)
-    const d = (cur: string, cs: Choice[], o: string[] = []) => killed(decide(room(cur), cs, others(o), MID, P))
-    const pair = [choice('change', 'Sacrificial Chamber'), choice('change', 'Vault')]
-    expect(d('Cloister', pair, ['Locus of Corruption', 'Hatchery'])).toBe('Sacrificial Chamber')
-    expect(d('Cloister', pair, ['Hall of Offerings'])).toBe('Vault')
-    expect(d('Cloister', pair, ['Treasury', 'Hall of Offerings'])).toBe('Sacrificial Chamber')
+  it('follows the default order', () => {
+    const d = (cur: string, cs: Choice[]) => killed(decide(room(cur), cs, MID, P))
+    expect(d('Cloister', [choice('change', 'Sacrificial Chamber'), choice('change', 'Vault')])).toBe('Sacrificial Chamber')
     expect(d('Cellar', [choice('change', "Gemcutter's Workshop"), choice('change', 'Cradle of Creation')])).toBe('Cradle of Creation')
     expect(d('Cellar', [choice('change', 'Corruption Chamber'), choice('change', "Gemcutter's Workshop")])).toBe("Gemcutter's Workshop")
+    // Same family: the upgrade wins.
     expect(d("Gemcutter's Workshop", [choice('upgrade', 'Department of Thaumaturgy'), choice('change', 'Corruption Chamber')])).toBe(
       'Department of Thaumaturgy',
     )
+    // A family higher in the order replaces a lower one, even at a lower tier.
     expect(d('Vault', [choice('upgrade', 'Treasury'), choice('change', 'Corruption Chamber')])).toBe('Corruption Chamber')
+    expect(d('Department of Thaumaturgy', [choice('change', 'Cradle of Creation')])).toBe('Cradle of Creation')
   })
 
-  it('prices and time left', () => {
+  it('skips rooms that can no longer reach tier 3', () => {
     const pair = [choice('upgrade', 'Apex of Ascension'), choice('change', 'Corruption Chamber')]
-    const early = { left: 10, eligible: 10 }
-    const d = (cur: string, cs: Choice[], o: Outlook) => killed(decide(room(cur), cs, [], o, P))
-    expect(d('Hall of Offerings', pair, early)).toBe('Corruption Chamber')
-    expect(d('Hall of Offerings', pair, { left: 6, eligible: 10 })).toBe('Apex of Ascension')
+    const d = (cs: Choice[], o: Outlook) => killed(decide(room('Hall of Offerings'), cs, o, P))
+    expect(d(pair, { left: 10, eligible: 10 })).toBe('Corruption Chamber')
+    // One incursion left: a fresh tier 1 room cannot reach tier 3, finishing this one can.
+    expect(d(pair, { left: 1, eligible: 10 })).toBe('Apex of Ascension')
     const changeOnly = [choice('change', 'Corruption Chamber'), choice('change', 'Hatchery')]
-    expect(d('Hall of Offerings', changeOnly, early)).toBe('Corruption Chamber')
-    expect(d('Hall of Offerings', changeOnly, { left: 1, eligible: 10 })).toBe('none')
-    expect(d('Department of Thaumaturgy', [choice('change', 'Cradle of Creation')], early)).toBe('Cradle of Creation')
+    expect(d(changeOnly, { left: 1, eligible: 10 })).toBe('none')
   })
 
-  it('user order breaks ties', () => {
-    // One incursion left: neither result can reach tier 3, so both are worth 0c.
-    const pair = [choice('change', 'Sacrificial Chamber'), choice('change', 'Vault')]
-    const late = { left: 1, eligible: 10 }
-    expect(killed(decide(room('Cloister'), pair, [], late, P))).toBe('Sacrificial Chamber')
-    const currencyFirst = { ...P, order: cleanOrder(['Currency']) }
+  it("follows the player's order", () => {
+    const currencyFirst = { order: cleanOrder(['Currency']) }
     expect(currencyFirst.order).toEqual(['Currency', 'Atziri', 'Gems', 'Corrupting', 'Sacrificing'])
-    expect(killed(decide(room('Cloister'), pair, [], late, currencyFirst))).toBe('Vault')
+    const d = (cur: string, cs: Choice[]) => killed(decide(room(cur), cs, MID, currencyFirst))
+    expect(d('Cloister', [choice('change', 'Sacrificial Chamber'), choice('change', 'Vault')])).toBe('Vault')
+    expect(d('Vault', [choice('upgrade', 'Treasury'), choice('change', 'Corruption Chamber')])).toBe('Treasury')
+    expect(d('Cellar', [choice('change', 'Vault'), choice('change', 'Cradle of Creation')])).toBe('Vault')
     expect(cleanOrder(['Gems', 'Gems', 'Nope', 3])).toEqual(['Gems', 'Atziri', 'Corrupting', 'Sacrificing', 'Currency'])
   })
 

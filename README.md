@@ -18,14 +18,14 @@ Nothing else is drawn. Press the hotkey again (or Esc) to hide it.
 ## Strategy
 
 - Only S tier families matter: **Atziri** (Cradle of Creation), **Gems** (Doryani's Institute), **Corrupting** (Locus of Corruption), **Sacrificing** (Apex of Ascension) and **Currency** (Wealth of the Vaal). Room names follow the [wiki](https://www.poewiki.net/wiki/Incursion_room).
-- Each result is valued as **tier 3 price × chance to reach tier 3** with the incursions left (read from "N Incursions Remaining").
-- Ties go to a family the temple does not have yet, then to your **room priority** (default Cradle > Gems > Corrupting > Sacrificing > Currency).
+- It kills the architect whose result is **highest in your room priority** (default Cradle > Gems > Corrupting > Sacrificing > Currency). Within the same family, the higher tier wins, so an upgrade beats a fresh tier 1 room.
+- It skips a result that can no longer reach tier 3 with the incursions left (read from "N Incursions Remaining"), and it never replaces the current room with something lower in your priority.
+- If no result is S tier and one architect would only upgrade a non S room, it kills the **CHANGE** architect, so the room offers two fresh results next time.
+- Every S tier room, the Apex and the current room must connect to the Entrance. It plans the fewest doors and shows only the ones you can open now.
 
 ## Settings
 
-The plugin's **Incursion** tab lists the five S tier rooms. Drag them (or use the arrows) to set your priority, and edit each room's tier 3 price (defaults: 500c / 200c / 200c / 50c / 0c). Changes apply the next time you open the overlay. The tab also shows what the last reading saw.
-- If no result is S tier and one architect would only upgrade a non S room, it kills the **CHANGE** architect, so the room offers two fresh results next time.
-- Every S tier room, the Apex and the current room must connect to the Entrance. It plans the fewest doors and shows only the ones you can open now.
+Open the plugin's **Incursion** tab in Scalpel. Under **Room priority**, drag the five S tier rooms (or use the arrows) into the order you want, most wanted first; **Reset to defaults** restores the default order. Changes apply the next time you open the overlay. The tab also shows what the last reading saw.
 
 ## Install
 

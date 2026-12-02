@@ -25,7 +25,7 @@ import { APEX, BOX_H, BOX_W, type Edge, edges, ENTRANCE, Layout, sameRow, SLOT_C
 import type { Ocr, OcrLine, Layout as OcrLayout, Rect } from './ocr'
 import { backup as backupDoor, plan, reachable } from './plan'
 import type { Prim } from './prims'
-import { type Config, findRoom, levenshtein, normalize, price, type Room } from './rooms'
+import { type Config, findRoom, levenshtein, normalize, type Room } from './rooms'
 
 
 export interface Analysis {
@@ -250,13 +250,12 @@ export async function analyze(img: RgbaImage, ocr: Ocr, cfg: Config): Promise<An
   for (const c of choices) log.push(`choice: ${c.architect} ${choiceTitle(c)} -> ${targetName(c)}`)
 
   // 5. Which architect to kill.
-  const others = slotRoom.filter((r, i): r is Room => i !== current && r !== null)
   // The count includes the incursion about to run. Unread: assume a mid-temple 6.
   const left = Math.max(0, (remainingCount ?? 6) - 1)
   const eligible = slotRoom.filter((r, i) => i !== ENTRANCE && i !== APEX && (!r || r.tier < 3)).length
   const outlook: Outlook = { left, eligible }
   log.push(`outlook: remaining=${remainingCount} left=${left} eligible=${eligible}`)
-  const verdict = decide(curRoom, choices, others, outlook, cfg)
+  const verdict = decide(curRoom, choices, outlook, cfg)
 
   // The room the current position will hold after following the advice.
   const after = slotRoom.slice()
@@ -280,8 +279,7 @@ export async function analyze(img: RgbaImage, ocr: Ocr, cfg: Config): Promise<An
   const fromCurrent = ([a, b]: Edge): Edge => (b === current ? [b, a] : [a, b])
   if (verdict.type === 'kill' || verdict.type === 'reroll') {
     const c = verdict.choice
-    const p = c.target ? price(c.target, cfg.prices) : 0
-    const t3 = c.target && p > 0 ? `, T3 ≈ ${p}c, chance ${(reachT3(c.target.tier, outlook) * 100).toFixed(0)}%` : ''
+    const t3 = c.target?.sTier ? `, T3 chance ${(reachT3(c.target.tier, outlook) * 100).toFixed(0)}%` : ''
     log.push(`verdict: ${verdict.type} ${c.architect} ${choiceTitle(c)} -> ${targetName(c)}${t3}`)
   } else log.push(`verdict: ${verdict.type}`)
   for (const e of doorsNow) {
