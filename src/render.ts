@@ -80,7 +80,9 @@ export function renderSvg(prims: Prim[], w: number, h: number, measure: Measure 
         const capSize = px(22)
         const titleW = p.title.reduce((sum, [t]) => sum + measure(t, titleSize), 0)
         const capW = measure(p.caption[0], capSize)
-        const bw = Math.max(Math.max(titleW, capW) + px(30), px(190))
+        // Several doors: one arrow each, side by side, in caption order.
+        const gap = px(72)
+        const bw = Math.max(Math.max(titleW, capW) + px(30), px(190), p.arrows.length * gap + px(30))
         const bh = px(242)
         const bx = Math.max(0, w - p.margin - bw)
         const cx = bx + bw / 2
@@ -108,13 +110,13 @@ export function renderSvg(prims: Prim[], w: number, h: number, measure: Measure 
         out.push(
           `<text x="${r(cx)}" y="${r(p.y + px(206))}" text-anchor="middle" dominant-baseline="hanging" fill="${p.caption[1]}" font-size="${capSize}">${esc(p.caption[0])}</text>`,
         )
-        // One door: an arrow through the centre. Several: arrows out from the centre.
-        const ccx = cx
         const ccy = p.y + px(148)
-        const [t1, t2] = p.arrows.length === 1 ? [-38, 38] : [12, 46]
-        for (const [ux, uy] of p.arrows) {
-          out.push(arrow(ccx + ux * t1 * p.s, ccy + uy * t1 * p.s, ccx + ux * t2 * p.s, ccy + uy * t2 * p.s, p.caption[1], px(10)))
-        }
+        const n = p.arrows.length
+        const half = (n === 1 ? 38 : 28) * p.s
+        p.arrows.forEach(([ux, uy], k) => {
+          const ccx = cx + (k - (n - 1) / 2) * gap
+          out.push(arrow(ccx - ux * half, ccy - uy * half, ccx + ux * half, ccy + uy * half, p.caption[1], px(n === 1 ? 10 : 8)))
+        })
         break
       }
     }

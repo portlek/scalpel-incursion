@@ -4,7 +4,7 @@ A [Scalpel](https://github.com/scalpelpoe/scalpel) plugin for Path of Exile 1 th
 
 Press the hotkey while the temple screen is open. A small box appears at the right edge of the game:
 
-![Badges](docs/badges.v6.png)
+![Badges](docs/badges.v7.png)
 
 <sub>Three of these are real results from test screenshots; the RIGHT UPGRADE one is drawn by the same code on a clean screenshot, since none of the test screenshots ends in an upgrade.</sub>
 
@@ -13,7 +13,7 @@ Press the hotkey while the temple screen is open. A small box appears at the rig
 
 Nothing else is drawn. Press the hotkey again (or Esc) to hide it.
 
-![Example](docs/example.v6.webp)
+![Example](docs/example.v7.webp)
 
 ## Strategy
 
@@ -22,6 +22,7 @@ Nothing else is drawn. Press the hotkey again (or Esc) to hide it.
 - It skips a result that can no longer reach tier 3 with the incursions left (read from "N Incursions Remaining"), and it never replaces the current room with something lower in your priority.
 - If no result is wanted and one architect would only upgrade a room that is not wanted, it kills the **CHANGE** architect, so the room offers two fresh results next time.
 - Every wanted room, the Apex and the current room must connect to the Entrance. It plans the fewest doors and shows only the ones you can open now.
+- It also opens a door from the current room to every neighbour that is still cut off from the Entrance: doors from this room can only be opened during this incursion, and an unlinked room cannot be visited in the temple.
 
 ## Settings
 

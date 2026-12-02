@@ -21,7 +21,7 @@ import {
   YELLOW,
 } from './decide'
 import { BRIGHT_INK, crop, TITLE_INK, type Ink, MAP_INK, ocrPrep, PANEL_INK, pixel, resize, type Rgb, type RgbaImage } from './image'
-import { APEX, BOX_H, BOX_W, type Edge, edges, ENTRANCE, Layout, sameRow, SLOT_COUNT, slotCenter } from './layout'
+import { adjacent, APEX, BOX_H, BOX_W, type Edge, edges, ENTRANCE, Layout, sameRow, SLOT_COUNT, slotCenter } from './layout'
 import type { Ocr, OcrLine, Layout as OcrLayout, Rect } from './ocr'
 import { backup as backupDoor, plan, reachable } from './plan'
 import type { Prim } from './prims'
@@ -292,6 +292,15 @@ export async function analyze(img: RgbaImage, ocr: Ocr, cfg: Config): Promise<An
   // as a second route, so linking it does not depend on one future incursion.
   const backup = current !== null && doorsNow.length === 0 ? backupDoor(conn, ENTRANCE, current) : null
   log.push(`plan: ${missing.map(([a, b]) => `${display(a, after)}-${display(b, after)}`).join(', ')}`)
+  // Neighbours cut off from the Entrance even after the planned doors: a door
+  // from here is the only sure way to reach them in the temple, and doors
+  // from this room can only be opened during this incursion.
+  const reachAfter = reachable([...conn, ...missing], ENTRANCE)
+  const cutOff: Edge[] =
+    current !== null
+      ? Array.from({ length: SLOT_COUNT }, (_, n) => n).filter((n) => adjacent(current!, n) && !reachAfter[n]).map((n): Edge => [current!, n])
+      : []
+  if (cutOff.length) log.push(`cut off: ${cutOff.map(([, n]) => display(n, after)).join(', ')}`)
 
   // 7. What the advice means, for the log (the overlay only shows the badge).
   const fromCurrent = ([a, b]: Edge): Edge => (b === current ? [b, a] : [a, b])
@@ -311,11 +320,14 @@ export async function analyze(img: RgbaImage, ocr: Ocr, cfg: Config): Promise<An
   // panel, and whether it upgrades or changes) and, under it, which way the
   // door to open leaves this room.
   const badgeTitle = verdictTitle(verdict)
-  let doors = doorsNow.map(fromCurrent)
+  const doors = [...doorsNow.map(fromCurrent), ...cutOff]
+  // A backup route still matters next to cut-off doors: those lead away from
+  // the Entrance. BACKUP is only spelled out when it is the one door.
   let isBackup = false
-  if (backup && doors.length === 0) {
-    doors = [fromCurrent(backup.door)]
-    isBackup = true
+  if (backup) {
+    const b = fromCurrent(backup.door)
+    if (!doors.some((d) => d[1] === b[1])) doors.push(b)
+    isBackup = doors.length === 1
   }
   prims.push(badge(lay, badgeTitle, current !== null ? doors : null, isBackup))
 
