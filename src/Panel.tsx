@@ -127,7 +127,7 @@ function RoomRow({ f, rank, wanted }: { f: RoomFamily; rank: number; wanted: boo
             top: '100%',
             marginTop: 6,
             zIndex: 50,
-            width: 300,
+            width: 340,
             padding: '8px 10px',
             borderRadius: 6,
             // Solid: Scalpel's theme backgrounds are translucent.
