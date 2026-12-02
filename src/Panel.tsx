@@ -47,10 +47,12 @@ interface HostSettings {
   appMacros?: Macro[]
   hotkey?: string
   priceCheckHotkey?: string
+  developerMode?: boolean
 }
 interface HostApi {
   getSettings(): Promise<HostSettings>
   setSetting(key: string, value: unknown): Promise<void>
+  onSettingUpdated?(cb: (key: string, value: unknown) => void): () => void
 }
 function hostApi(): HostApi | null {
   const api = (window as unknown as { api?: Partial<HostApi> }).api
@@ -116,7 +118,11 @@ function RoomRow({ f, rank, wanted }: { f: RoomFamily; rank: number; wanted: boo
   return (
     // No opacity on this wrapper: it would also fade the tooltip and put it
     // under the rows that follow.
-    <span style={{ position: 'relative', zIndex: hover ? 50 : 'auto' }} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
+    <span
+      style={{ position: 'relative', zIndex: hover ? 50 : 'auto' }}
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+    >
       <span style={{ color: dim, marginRight: 6 }}>{rank}.</span>
       <span style={{ color: wanted ? undefined : dim }}>{t3}</span>
       {hover && (
@@ -145,7 +151,9 @@ function RoomRow({ f, rank, wanted }: { f: RoomFamily; rank: number; wanted: boo
             Tier 1 {t1} → tier 2 {t2} → tier 3 {t3}
           </span>
           <span style={{ display: 'block' }}>{ROOM_INFO[f]}</span>
-          {!wanted && <span style={{ display: 'block', color: '#9aa0a8', marginTop: 6, fontSize: 11 }}>Below the line: the advice ignores it.</span>}
+          {!wanted && (
+            <span style={{ display: 'block', color: '#9aa0a8', marginTop: 6, fontSize: 11 }}>Below the line: the advice ignores it.</span>
+          )}
         </span>
       )}
     </span>
@@ -175,9 +183,9 @@ function PriorityBox({ ctx }: { ctx: ScalpelPluginContext }) {
     <div style={box}>
       <div style={{ fontWeight: 600, marginBottom: 6 }}>Room priority</div>
       <div style={{ color: dim, marginBottom: 8, lineHeight: 1.5 }}>
-        Drag to reorder (or use the arrows), most wanted first. Rooms above the line are wanted: the advice kills the architect whose
-        result is highest here, prefers an upgrade within a family, skips rooms that can no longer reach tier 3, and links every wanted
-        room to the Entrance. Rooms below the line do not matter; drag the line to move the cut. Hover a room to see what it does.
+        Drag to reorder (or use the arrows), most wanted first. Rooms above the line are wanted: the advice kills the architect whose result
+        is highest here, prefers an upgrade within a family, skips rooms that can no longer reach tier 3, and links every wanted room to the
+        Entrance. Rooms below the line do not matter; drag the line to move the cut. Hover a room to see what it does.
       </div>
       {cfg && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxWidth: 420 }}>
@@ -265,31 +273,56 @@ function PriorityBox({ ctx }: { ctx: ScalpelPluginContext }) {
 
 // --- Tab ----------------------------------------------------------------------
 
+/** Scalpel's Settings → Developer → Developer mode, kept up to date. */
+function useDeveloperMode(): boolean {
+  const [dev, setDev] = useState(false)
+  useEffect(() => {
+    const api = hostApi()
+    if (!api) return
+    void api
+      .getSettings()
+      .then((s) => setDev(s.developerMode === true))
+      .catch(() => undefined)
+    return api.onSettingUpdated?.((key, value) => {
+      if (key === 'developerMode') setDev(value === true)
+    })
+  }, [])
+  return dev
+}
+
 export function Panel({ ctx }: { ctx: ScalpelPluginContext }) {
   const [last, setLast] = useState<LastLog | null>(null)
-  const reloadLog = () => void ctx.storage.get<LastLog>(STORAGE_LAST_LOG).then(setLast).catch(() => undefined)
+  const dev = useDeveloperMode()
+  const reloadLog = () =>
+    void ctx.storage
+      .get<LastLog>(STORAGE_LAST_LOG)
+      .then(setLast)
+      .catch(() => undefined)
   useEffect(reloadLog, [])
 
   return (
     <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12, overflow: 'auto', height: '100%' }}>
       <HotkeyBox ctx={ctx} />
       <PriorityBox ctx={ctx} />
-      <div style={box}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-          <span style={{ fontWeight: 600 }}>Last reading</span>
-          <button type="button" onClick={reloadLog} style={linkButton}>
-            Refresh
-          </button>
+      {/* What the last overlay run saw: for troubleshooting, developer mode only. */}
+      {dev && (
+        <div style={box}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+            <span style={{ fontWeight: 600 }}>Last reading</span>
+            <button type="button" onClick={reloadLog} style={linkButton}>
+              Refresh
+            </button>
+          </div>
+          {last ? (
+            <>
+              <div style={{ color: dim, marginBottom: 6 }}>{new Date(last.at).toLocaleString()}</div>
+              <pre style={{ margin: 0, fontSize: 11, whiteSpace: 'pre-wrap', userSelect: 'text' }}>{last.log.join('\n')}</pre>
+            </>
+          ) : (
+            <div style={{ color: dim }}>No reading yet.</div>
+          )}
         </div>
-        {last ? (
-          <>
-            <div style={{ color: dim, marginBottom: 6 }}>{new Date(last.at).toLocaleString()}</div>
-            <pre style={{ margin: 0, fontSize: 11, whiteSpace: 'pre-wrap', userSelect: 'text' }}>{last.log.join('\n')}</pre>
-          </>
-        ) : (
-          <div style={{ color: dim }}>No reading yet.</div>
-        )}
-      </div>
+      )}
     </div>
   )
 }

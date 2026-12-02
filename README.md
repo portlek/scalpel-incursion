@@ -30,7 +30,7 @@ Everything is in the plugin's **Incursion** tab in Scalpel:
 
 - **Hotkey:** click the field and press a key to bind the overlay (the same binding as **Toggle Incursion Helper** in Settings → Macros).
 - **Room priority:** all 25 room families, most wanted first. Drag them (or use the arrows) into your order. The **WANTED / IGNORED** line splits them: rooms above it are wanted, rooms below it do not matter. Drag the line too. Hover a room to see its tiers and what it does. **Reset to defaults** restores the default order.
-- **Last reading:** what the last overlay run saw, for troubleshooting.
+- **Last reading** (developer mode only): what the last overlay run saw, for troubleshooting.
 
 Changes apply the next time you open the overlay.
 
