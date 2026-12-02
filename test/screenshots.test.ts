@@ -130,20 +130,20 @@ describe('screenshots', () => {
 
 /**
  * README images (README=1 npm test): real results from the clean screenshots,
- * plus an UPGRADE badge drawn by the same renderer on temple1, since none of
- * the test screenshots ends in an upgrade.
+ * plus an UPGRADE badge with two doors drawn by the same renderer on temple1,
+ * since none of the test screenshots ends in an upgrade.
  */
 describe.runIf(process.env.README)('README images', () => {
   it('writes docs/', async () => {
-    const tile = { left: 1640, top: 595, width: 360, height: 270 }
+    const tile = { left: 1640, top: 595, width: 360, height: 285 }
     const upgrade: Prim = {
       type: 'badge',
       y: 610,
       margin: 8,
       s: 1,
       title: titleParts({ architect: '', kind: 'upgrade', target: null, rawTarget: '', right: true }),
-      arrows: [doorDir(4, 1).dir],
-      caption: [doorDir(4, 1).name, CYAN],
+      arrows: [doorDir(4, 1).dir, doorDir(4, 5).dir],
+      caption: [`${doorDir(4, 1).name} + ${doorDir(4, 5).name}`, CYAN],
     }
     const upgradePng = await sharp('testdata/temple1.webp')
       .composite([{ input: Buffer.from(renderSvg([upgrade], 2000, 1125)) }])
@@ -158,7 +158,7 @@ describe.runIf(process.env.README)('README images', () => {
     await sharp({ create: { width: 2 * tile.width + 10, height: 2 * tile.height + 10, channels: 4, background: '#0c0e12' } })
       .composite(tiles.map((input, i) => ({ input, left: (i % 2) * (tile.width + 10), top: Math.floor(i / 2) * (tile.height + 10) })))
       .png()
-      .toFile('docs/badges.v7.png')
-    await sharp('test-output/temple5.png').resize(1200).webp({ quality: 82 }).toFile('docs/example.v7.webp')
+      .toFile('docs/badges.v8.png')
+    await sharp('test-output/temple5.png').resize(1200).webp({ quality: 82 }).toFile('docs/example.v8.webp')
   })
 })

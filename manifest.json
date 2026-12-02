@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "id": "scalpel-incursion",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "Incursion Helper",
   "description": "Temple of Atzoatl advisor: which architect to kill and which door to open, read from the Alva temple screen",
   "author": "portlek",

@@ -4,16 +4,16 @@ A [Scalpel](https://github.com/scalpelpoe/scalpel) plugin for Path of Exile 1 th
 
 Press the hotkey while the temple screen is open. A small box appears at the right edge of the game:
 
-![Badges](docs/badges.v7.png)
+![Badges](docs/badges.v8.png)
 
-<sub>Three of these are real results from test screenshots; the RIGHT UPGRADE one is drawn by the same code on a clean screenshot, since none of the test screenshots ends in an upgrade.</sub>
+<sub>Three of these are real results from test screenshots; the RIGHT UPGRADE one (two doors) is drawn by the same code on a clean screenshot, since none of the test screenshots ends in an upgrade.</sub>
 
 - **SELECTION:** the architect to kill. **LEFT** (red) / **RIGHT** (blue) is the architect's side in the incursion panel; **CHANGE** (green) / **UPGRADE** (yellow) is what killing them does to the room.
-- **DOOR:** the direction of the door to open from this room (UP, DOWN, LEFT, RIGHT or a diagonal such as UP RIGHT). **BACKUP** marks a backup door: the room's shortest link to the Entrance needs no door here, so it opens a second route instead.
+- **DOOR:** the direction of the door to open from this room (UP, DOWN, LEFT, RIGHT or a diagonal such as UP RIGHT). When several doors are needed, their arrows start from one dot, the current room. **BACKUP** marks a backup door: the room's shortest link to the Entrance needs no door here, so it opens a second route instead.
 
 Nothing else is drawn. Press the hotkey again (or Esc) to hide it.
 
-![Example](docs/example.v7.webp)
+![Example](docs/example.v8.webp)
 
 ## Strategy
 
@@ -32,6 +32,8 @@ Nothing else is drawn. Press the hotkey again (or Esc) to hide it.
 ## Settings
 
 Everything is in the plugin's **Incursion** tab in Scalpel:
+
+<img src="docs/settings.v1.png" alt="Settings" width="400">
 
 - **Hotkey:** click the field and press a key to bind the overlay (the same binding as **Toggle Incursion Helper** in Settings → Macros).
 - **Atlas: Power Struggle:** which option of Consolidation of Power you have (or none).

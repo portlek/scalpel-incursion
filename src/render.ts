@@ -80,10 +80,8 @@ export function renderSvg(prims: Prim[], w: number, h: number, measure: Measure 
         const capSize = px(22)
         const titleW = p.title.reduce((sum, [t]) => sum + measure(t, titleSize), 0)
         const capW = measure(p.caption[0], capSize)
-        // Several doors: one arrow each, side by side, in caption order.
-        const gap = px(72)
-        const bw = Math.max(Math.max(titleW, capW) + px(30), px(190), p.arrows.length * gap + px(30))
-        const bh = px(242)
+        const bw = Math.max(Math.max(titleW, capW) + px(30), px(190))
+        const bh = px(262)
         const bx = Math.max(0, w - p.margin - bw)
         const cx = bx + bw / 2
         out.push(box(bx, p.y, bw, bh))
@@ -108,15 +106,22 @@ export function renderSvg(prims: Prim[], w: number, h: number, measure: Measure 
         )
         divider(p.y + px(90), 'DOOR')
         out.push(
-          `<text x="${r(cx)}" y="${r(p.y + px(206))}" text-anchor="middle" dominant-baseline="hanging" fill="${p.caption[1]}" font-size="${capSize}">${esc(p.caption[0])}</text>`,
+          `<text x="${r(cx)}" y="${r(p.y + px(226))}" text-anchor="middle" dominant-baseline="hanging" fill="${p.caption[1]}" font-size="${capSize}">${esc(p.caption[0])}</text>`,
         )
-        const ccy = p.y + px(148)
-        const n = p.arrows.length
-        const half = (n === 1 ? 38 : 28) * p.s
-        p.arrows.forEach(([ux, uy], k) => {
-          const ccx = cx + (k - (n - 1) / 2) * gap
-          out.push(arrow(ccx - ux * half, ccy - uy * half, ccx + ux * half, ccy + uy * half, p.caption[1], px(n === 1 ? 10 : 8)))
-        })
+        const ccy = p.y + px(162)
+        if (p.arrows.length === 1) {
+          const [ux, uy] = p.arrows[0]
+          const half = 38 * p.s
+          out.push(arrow(cx - ux * half, ccy - uy * half, cx + ux * half, ccy + uy * half, p.caption[1], px(10)))
+        } else if (p.arrows.length > 1) {
+          // Several doors: one arrow each from a shared hub, like a compass.
+          const from = 14 * p.s
+          const to = 56 * p.s
+          for (const [ux, uy] of p.arrows) {
+            out.push(arrow(cx + ux * from, ccy + uy * from, cx + ux * to, ccy + uy * to, p.caption[1], px(6)))
+          }
+          out.push(`<circle cx="${r(cx)}" cy="${r(ccy)}" r="${r(px(6))}" fill="${p.caption[1]}"/>`)
+        }
         break
       }
     }
