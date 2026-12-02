@@ -1,6 +1,6 @@
 /** Which architect to kill: parsing the incursion panel and valuing the results. */
 
-import { type Config, isWanted, levenshtein, matchRoomPrefix, normalize, priority, type Room, upgradeResult, upgradeStep } from './rooms'
+import { changeResult, type Config, isWanted, levenshtein, matchRoomPrefix, normalize, priority, type Room, upgradeResult, upgradeStep } from './rooms'
 
 export const GREEN = '#40FF70'
 export const CYAN = '#00E5FF'
@@ -116,9 +116,11 @@ export function reachT3(tier: number, o: Outlook, step = 1): number {
   return Math.max(0, 1 - fewer)
 }
 
-/** The room a choice really leaves behind (see `upgradeResult`). */
-export function outcome(c: Choice, cfg: Config): Room | null {
-  return c.kind === 'upgrade' && c.target ? upgradeResult(c.target, cfg) : c.target
+/** The room a choice really leaves behind in place of `current` (see
+ *  `upgradeResult` and `changeResult`). */
+export function outcome(c: Choice, current: Room | null, cfg: Config): Room | null {
+  if (!c.target) return null
+  return c.kind === 'upgrade' ? upgradeResult(c.target, cfg) : changeResult(c.target, current, cfg)
 }
 
 type Key = number[]
@@ -127,16 +129,28 @@ function cmp(a: Key, b: Key): number {
   return 0
 }
 
-/** Ordering of room outcomes. A wanted room that can still reach tier 3 with
- *  the incursions left comes first, ranked by the player's family order, then
- *  tier (so an upgrade beats a fresh room of the same family). A wanted room
- *  that can no longer reach tier 3 keeps the tier it ends with, so there the
- *  tier counts first and the order only breaks ties: on the last incursion a
- *  tier 2 Hall of Offerings beats a fresh tier 1 Gemcutter's Workshop.
- *  Rooms that are not wanted rank lowest. */
+/**
+ * Ordering of room outcomes, highest first. Which room an incursion lands on
+ * is random, so a result's worth is its chance to end at tier 3 (`reachT3`):
+ *  1. the first family in the player's order, if it can still reach tier 3
+ *     (a higher chance first): it always comes first;
+ *  2. a certain tier 3, by the player's order: a sure tier 3 is never traded
+ *     for a maybe;
+ *  3. a possible tier 3, by chance x worth, where each family in the order is
+ *     worth twice the next one;
+ *  4. a wanted room that cannot reach tier 3 keeps the tier it ends with: tier
+ *     first, the order breaks ties;
+ *  5. rooms that are not wanted.
+ * The tier breaks the remaining ties, so an upgrade beats a fresh room.
+ */
 function rank(r: Room | null, o: Outlook, cfg: Config): Key {
-  if (!isWanted(r, cfg)) return [0, 0, 0]
-  return reachT3(r.tier, o, upgradeStep(cfg)) > 0 ? [1, priority(r, cfg.order), r.tier] : [0, r.tier, priority(r, cfg.order)]
+  if (!isWanted(r, cfg)) return [0, 0, 0, 0]
+  const p = reachT3(r.tier, o, upgradeStep(cfg))
+  const prio = priority(r, cfg.order)
+  if (p > 0 && r.family === cfg.order[0]) return [4, p, 0, r.tier]
+  if (p >= 1) return [3, prio, 0, r.tier]
+  if (p > 0) return [2, p * 2 ** prio, 0, r.tier]
+  return [1, r.tier, prio, 0]
 }
 
 /**
@@ -147,8 +161,9 @@ function rank(r: Room | null, o: Outlook, cfg: Config): Key {
  */
 export function decide(cur: Room | null, choices: Choice[], o: Outlook, cfg: Config): Verdict {
   const curRank = rank(cur, o, cfg)
-  const improves = (c: Choice) => isWanted(outcome(c, cfg), cfg) && cmp(rank(outcome(c, cfg), o, cfg), curRank) > 0
-  const key = (c: Choice): Key => [improves(c) ? 1 : 0, ...rank(outcome(c, cfg), o, cfg), c.kind === 'upgrade' ? 1 : 0]
+  const res = (c: Choice) => outcome(c, cur, cfg)
+  const improves = (c: Choice) => isWanted(res(c), cfg) && cmp(rank(res(c), o, cfg), curRank) > 0
+  const key = (c: Choice): Key => [improves(c) ? 1 : 0, ...rank(res(c), o, cfg), c.kind === 'upgrade' ? 1 : 0]
   // Like Rust's max_by_key: the last of equal maxima wins.
   let best: Choice | null = null
   for (const c of choices) if (!best || cmp(key(c), key(best)) >= 0) best = c

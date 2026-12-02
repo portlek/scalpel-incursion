@@ -51,10 +51,17 @@ export interface Config {
   /** How many families at the top of `order` are wanted (treated as S tier:
    *  worth killing for and linked to the Entrance). The rest do not matter. */
   wanted: number
-  /** The atlas passive that upgrades a room one extra tier: an upgrade goes
-   *  two tiers at once (tier 1 straight to tier 3). */
-  doubleUpgrade: boolean
+  /** The atlas notable "Power Struggle: Consolidation of Power":
+   *  'upgrade' (option 1): killing the non-resident architect upgrades the room
+   *    one extra tier, so an upgrade goes tier 1 straight to tier 3;
+   *  'change' (option 2): killing the resident architect adds its tier to the
+   *    new room, so a change out of a tier 1 room gives a tier 2 room;
+   *  'off': neither. */
+  powerStruggle: PowerStruggle
 }
+
+export type PowerStruggle = 'off' | 'upgrade' | 'change'
+export const POWER_STRUGGLE: readonly PowerStruggle[] = ['off', 'upgrade', 'change']
 
 /** True when `r` belongs to one of the wanted families in `cfg`. */
 export function isWanted(r: Room | null | undefined, cfg: Config): r is Room {
@@ -106,17 +113,31 @@ export const DEFAULT_ORDER: RoomFamily[] = [
   ...FAMILIES.map(([f]) => f as RoomFamily).filter((f) => !(S_FAMILIES as readonly string[]).includes(f)),
 ]
 
-export const DEFAULT_CONFIG: Config = { order: [...DEFAULT_ORDER], wanted: S_FAMILIES.length, doubleUpgrade: true }
+export const DEFAULT_CONFIG: Config = { order: [...DEFAULT_ORDER], wanted: S_FAMILIES.length, powerStruggle: 'upgrade' }
 
 /** Tiers one upgrade adds. */
-export const upgradeStep = (cfg: Config): number => (cfg.doubleUpgrade ? 2 : 1)
+export const upgradeStep = (cfg: Config): number => (cfg.powerStruggle === 'upgrade' ? 2 : 1)
 
 /** The room an upgrade really leaves: the panel names the next tier, but with
  *  the extra-tier atlas passive the room goes one tier further. */
 export function upgradeResult(named: Room, cfg: Config): Room {
   if (named.family === 'Empty' || named.tier >= 3 || upgradeStep(cfg) === 1) return named
-  const name = familyRooms(named.family)[Math.min(3, named.tier + upgradeStep(cfg) - 1) - 1]
-  return ALL_ROOMS.find((r) => r.name === name) ?? named
+  return atTier(named, named.tier + upgradeStep(cfg) - 1)
+}
+
+/** The room a change really leaves: the panel names the new family's tier 1
+ *  room; with option 2 of Power Struggle the killed resident's tier (the
+ *  current room's) is added to it. */
+export function changeResult(named: Room, current: Room | null, cfg: Config): Room {
+  if (cfg.powerStruggle !== 'change' || !current || current.tier < 1 || named.family === 'Empty') return named
+  return atTier(named, named.tier + current.tier)
+}
+
+/** The room of `r`'s family at `tier` (capped at 3). */
+function atTier(r: Room, tier: number): Room {
+  if (r.family === 'Empty') return r
+  const name = familyRooms(r.family)[Math.min(3, Math.max(1, tier)) - 1]
+  return ALL_ROOMS.find((x) => x.name === name) ?? r
 }
 
 /** Tier 1, 2 and 3 room names of a family. */

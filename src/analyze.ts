@@ -278,7 +278,7 @@ export async function analyze(img: RgbaImage, ocr: Ocr, cfg: Config): Promise<An
 
   // The room the current position will hold after following the advice.
   const after = slotRoom.slice()
-  if (current !== null && (verdict.type === 'kill' || verdict.type === 'reroll')) after[current] = outcome(verdict.choice, cfg)
+  if (current !== null && (verdict.type === 'kill' || verdict.type === 'reroll')) after[current] = outcome(verdict.choice, curRoom, cfg)
 
   // 6. Doors: every wanted room, the Apex and the current room must connect to
   // the Entrance. The current room is included even when it is not S tier: its
@@ -307,9 +307,9 @@ export async function analyze(img: RgbaImage, ocr: Ocr, cfg: Config): Promise<An
   const fromCurrent = ([a, b]: Edge): Edge => (b === current ? [b, a] : [a, b])
   if (verdict.type === 'kill' || verdict.type === 'reroll') {
     const c = verdict.choice
-    const res = outcome(c, cfg)
+    const res = outcome(c, curRoom, cfg)
     const t3 = isWanted(res, cfg) ? `, T3 chance ${(reachT3(res.tier, outlook, upgradeStep(cfg)) * 100).toFixed(0)}%` : ''
-    const really = res && res !== c.target ? ` (really ${res.name}: extra tier)` : ''
+    const really = res && res !== c.target ? ` (really ${res.name}: Power Struggle)` : ''
     log.push(`verdict: ${verdict.type} ${c.architect} ${choiceTitle(c)} -> ${targetName(c)}${really}${t3}`)
   } else log.push(`verdict: ${verdict.type}`)
   for (const e of doorsNow) {

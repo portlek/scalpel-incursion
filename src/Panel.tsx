@@ -1,8 +1,8 @@
-import { HotkeyField, type ScalpelPluginContext, Toggle } from '@scalpelpoe/plugin-sdk'
+import { HotkeyField, type ScalpelPluginContext } from '@scalpelpoe/plugin-sdk'
 import { useEffect, useState } from 'react'
 import { ROOM_INFO } from './roomInfo'
-import { type Config, DEFAULT_CONFIG, familyRooms, type RoomFamily } from './rooms'
-import { type LastLog, loadConfig, STORAGE_DOUBLE_UPGRADE, STORAGE_LAST_LOG, STORAGE_ORDER, STORAGE_WANTED } from './settings'
+import { type Config, DEFAULT_CONFIG, familyRooms, type PowerStruggle, type RoomFamily } from './rooms'
+import { type LastLog, loadConfig, STORAGE_POWER_STRUGGLE, STORAGE_LAST_LOG, STORAGE_ORDER, STORAGE_WANTED } from './settings'
 
 const box: React.CSSProperties = {
   background: 'var(--bg-card, #15181e)',
@@ -161,25 +161,48 @@ function RoomRow({ f, rank, wanted }: { f: RoomFamily; rank: number; wanted: boo
   )
 }
 
+const POWER_OPTIONS: { value: PowerStruggle; label: string; text: string }[] = [
+  {
+    value: 'upgrade',
+    label: '1: non-resident kills add a tier',
+    text: 'An upgrade goes two tiers: tier 1 straight to tier 3 (the panel still names the next tier).',
+  },
+  {
+    value: 'change',
+    label: '2: resident kills add their tier',
+    text: "A change keeps the old room's tier: changing a tier 1 room gives a tier 2 room.",
+  },
+  { value: 'off', label: 'Not allocated', text: 'Upgrades add one tier; a change gives a tier 1 room.' },
+]
+
 function AtlasBox({ ctx }: { ctx: ScalpelPluginContext }) {
-  const [on, setOn] = useState<boolean | null>(null)
+  const [power, setPower] = useState<PowerStruggle | null>(null)
   useEffect(() => {
-    void loadConfig(ctx).then((c) => setOn(c.doubleUpgrade))
+    void loadConfig(ctx).then((c) => setPower(c.powerStruggle))
   }, [])
-  const set = (v: boolean) => {
-    setOn(v)
-    void ctx.storage.set(STORAGE_DOUBLE_UPGRADE, v)
+  const set = (v: PowerStruggle) => {
+    setPower(v)
+    void ctx.storage.set(STORAGE_POWER_STRUGGLE, v)
   }
   return (
     <div style={box}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <span style={{ fontWeight: 600 }}>Upgrades skip a tier</span>
-        {on !== null && <Toggle checked={on} onChange={set} />}
+      <div style={{ fontWeight: 600, marginBottom: 6 }}>Atlas: Power Struggle</div>
+      <div style={{ color: dim, marginBottom: 8, lineHeight: 1.5 }}>
+        Which option of the <b>Consolidation of Power</b> notable you have allocated. The advice and the tier 3 chances count with it.
       </div>
-      <div style={{ color: dim, marginTop: 6, lineHeight: 1.5 }}>
-        Turn on if you have the atlas passive that upgrades a room one extra tier: an upgrade then goes from tier 1 straight to tier 3
-        (the panel still names the tier 2 room). The advice and the tier 3 chances count with it.
-      </div>
+      {power && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxWidth: 520 }}>
+          {POWER_OPTIONS.map((o) => (
+            <label key={o.value} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', cursor: 'pointer' }}>
+              <input type="radio" name="power-struggle" checked={power === o.value} onChange={() => set(o.value)} style={{ marginTop: 3 }} />
+              <span>
+                <span style={{ display: 'block' }}>{o.label}</span>
+                <span style={{ display: 'block', color: dim, fontSize: 11 }}>{o.text}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

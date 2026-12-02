@@ -18,10 +18,13 @@ Nothing else is drawn. Press the hotkey again (or Esc) to hide it.
 ## Strategy
 
 - By default only the S tier families are **wanted**: **Atziri** (Cradle of Creation), **Gems** (Doryani's Institute), **Corrupting** (Locus of Corruption), **Sacrificing** (Apex of Ascension) and **Currency** (Wealth of the Vaal). Room names follow the [wiki](https://www.poewiki.net/wiki/Incursion_room).
-- It kills the architect whose result is **highest in your room priority** (default Cradle > Gems > Corrupting > Sacrificing > Currency). Within the same family, the higher tier wins, so an upgrade beats a fresh tier 1 room.
-- A result that can still reach tier 3 with the incursions left (read from "N Incursions Remaining") beats one that cannot. When tier 3 is out of reach the room keeps the tier it ends with, so there the **higher tier wins** and your priority only breaks ties: on the last incursion, upgrading Sacrificial Chamber to Hall of Offerings beats a fresh Gemcutter's Workshop.
+- Which room each later incursion lands on is random, so every result is valued by its **chance to reach tier 3** with the incursions left (read from "N Incursions Remaining"). In order:
+  1. the **first family in your room priority** (default Cradle of Creation), while it can still reach tier 3;
+  2. a **sure tier 3**, by your priority: a sure tier 3 is never traded for a maybe;
+  3. a **possible tier 3**, by chance x worth, each family in your priority worth twice the next one;
+  4. a wanted room that can no longer reach tier 3 keeps the tier it ends with: **higher tier first**, then your priority. On the last incursion, upgrading Sacrificial Chamber beats a fresh Gemcutter's Workshop.
 - It never replaces the current room with something it ranks lower.
-- With the atlas passive that upgrades a room one extra tier (on by default), an upgrade goes two tiers at once: the panel says "upgrade to Hall of Offerings", but the room becomes Apex of Ascension. Tier 3 chances count with it too.
+- It counts the atlas notable **Power Struggle: Consolidation of Power**. With option 1 (the default) an upgrade goes two tiers at once: the panel says "upgrade to Hall of Offerings", but the room becomes Apex of Ascension. With option 2 a change keeps the old room's tier. Tier 3 chances count with it too.
 - If no result is wanted and one architect would only upgrade a room that is not wanted, it kills the **CHANGE** architect, so the room offers two fresh results next time.
 - Every wanted room, the Apex and the current room must connect to the Entrance. It plans the fewest doors and shows only the ones you can open now.
 - It also opens a door from the current room to every neighbour that is still cut off from the Entrance: doors from this room can only be opened during this incursion, and an unlinked room cannot be visited in the temple.
@@ -31,7 +34,7 @@ Nothing else is drawn. Press the hotkey again (or Esc) to hide it.
 Everything is in the plugin's **Incursion** tab in Scalpel:
 
 - **Hotkey:** click the field and press a key to bind the overlay (the same binding as **Toggle Incursion Helper** in Settings → Macros).
-- **Upgrades skip a tier:** turn off if you do not have the extra-tier atlas passive.
+- **Atlas: Power Struggle:** which option of Consolidation of Power you have (or none).
 - **Room priority:** all 25 room families, most wanted first. Drag them (or use the arrows) into your order. The **WANTED / IGNORED** line splits them: rooms above it are wanted, rooms below it do not matter. Drag the line too. Hover a room to see its tiers and what it does. **Reset to defaults** restores the default order.
 - **Last reading** (developer mode only): what the last overlay run saw, for troubleshooting.
 
