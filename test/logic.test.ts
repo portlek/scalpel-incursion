@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { type Choice, decide, type Kind, type Outlook, parseChoice, parseRemaining, reachT3, targetName, titleParts, type Verdict, BLUE, GREEN, RED, YELLOW } from '../src/decide'
 import { APEX, ENTRANCE, type Edge } from '../src/layout'
 import { backup, plan } from '../src/plan'
-import { DEFAULT_PRICES, matchRoom, matchRoomPrefix, type Room } from '../src/rooms'
+import { DEFAULT_CONFIG, matchRoom, matchRoomPrefix, type Room } from '../src/rooms'
+import { cleanOrder } from '../src/settings'
 
 const room = (name: string): Room | null => matchRoom(name)?.room ?? null
 const choice = (kind: Kind, target: string): Choice => ({ architect: target, kind, target: room(target), rawTarget: target, right: null })
 const MID: Outlook = { left: 5, eligible: 10 }
-const P = DEFAULT_PRICES
+const P = DEFAULT_CONFIG
 
 function killed(v: Verdict): string | null {
   switch (v.type) {
@@ -113,6 +114,17 @@ describe('decide', () => {
     expect(d('Hall of Offerings', changeOnly, early)).toBe('Corruption Chamber')
     expect(d('Hall of Offerings', changeOnly, { left: 1, eligible: 10 })).toBe('none')
     expect(d('Department of Thaumaturgy', [choice('change', 'Cradle of Creation')], early)).toBe('Cradle of Creation')
+  })
+
+  it('user order breaks ties', () => {
+    // One incursion left: neither result can reach tier 3, so both are worth 0c.
+    const pair = [choice('change', 'Sacrificial Chamber'), choice('change', 'Vault')]
+    const late = { left: 1, eligible: 10 }
+    expect(killed(decide(room('Cloister'), pair, [], late, P))).toBe('Sacrificial Chamber')
+    const currencyFirst = { ...P, order: cleanOrder(['Currency']) }
+    expect(currencyFirst.order).toEqual(['Currency', 'Atziri', 'Gems', 'Corrupting', 'Sacrificing'])
+    expect(killed(decide(room('Cloister'), pair, [], late, currencyFirst))).toBe('Vault')
+    expect(cleanOrder(['Gems', 'Gems', 'Nope', 3])).toEqual(['Gems', 'Atziri', 'Corrupting', 'Sacrificing', 'Currency'])
   })
 
   it('reach chances and remaining count', () => {

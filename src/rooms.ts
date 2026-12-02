@@ -50,11 +50,21 @@ export const DEFAULT_PRICES: Prices = {
   Currency: 0,
 }
 
-/** Tie-break between S tier families: higher is preferred
- *  (Cradle of Creation > Gems > Corrupting > Sacrificing > Currency). */
-export function priority(r: Room): number {
-  const i = (S_FAMILIES as readonly string[]).indexOf(r.family)
-  return i < 0 ? 0 : S_FAMILIES.length - i
+/** What the user can change in the plugin tab. */
+export interface Config {
+  /** Tier 3 temple price per family, in chaos. */
+  prices: Prices
+  /** S tier families, most wanted first (breaks ties between equal values). */
+  order: SFamily[]
+}
+
+export const DEFAULT_CONFIG: Config = { prices: DEFAULT_PRICES, order: [...S_FAMILIES] }
+
+/** Tie-break between S tier families: higher is preferred. Default order is
+ *  Cradle of Creation > Gems > Corrupting > Sacrificing > Currency. */
+export function priority(r: Room, order: readonly SFamily[] = S_FAMILIES): number {
+  const i = (order as readonly string[]).indexOf(r.family)
+  return i < 0 ? 0 : order.length - i
 }
 
 /** Market price (chaos) of a temple with this room's family at tier 3. */

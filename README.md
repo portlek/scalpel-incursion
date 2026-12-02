@@ -4,7 +4,9 @@ A [Scalpel](https://github.com/scalpelpoe/scalpel) plugin for Path of Exile 1 th
 
 Press the hotkey while the temple screen is open. A small box appears at the right edge of the game:
 
-![Badges](docs/overlay-badges-door.png)
+![Badges](docs/overlay-badges-upgrade.png)
+
+<sub>Three of these are real results from test screenshots; the RIGHT UPGRADE one is drawn by the same code on a clean screenshot, since none of the test screenshots ends in an upgrade.</sub>
 
 - **Top line:** the architect to kill. **LEFT** (red) / **RIGHT** (blue) is the architect's side in the incursion panel; **CHANGE** (green) / **UPGRADE** (yellow) is what killing them does to the room.
 - **DOOR (below the divider):** the direction of the door to open from this room (UP, DOWN, LEFT, RIGHT or a diagonal such as UP RIGHT). **BACKUP** marks a backup door: the room's shortest link to the Entrance needs no door here, so it opens a second route instead.
@@ -16,8 +18,12 @@ Nothing else is drawn. Press the hotkey again (or Esc) to hide it.
 ## Strategy
 
 - Only S tier families matter: **Atziri** (Cradle of Creation), **Gems** (Doryani's Institute), **Corrupting** (Locus of Corruption), **Sacrificing** (Apex of Ascension) and **Currency** (Wealth of the Vaal). Room names follow the [wiki](https://www.poewiki.net/wiki/Incursion_room).
-- Each result is valued as **tier 3 price × chance to reach tier 3** with the incursions left (read from "N Incursions Remaining"). Prices are editable in the plugin's tab (defaults: 500c / 200c / 200c / 50c / 0c).
-- Ties go to a family the temple does not have yet, then Cradle > Gems > Corrupting > Sacrificing > Currency.
+- Each result is valued as **tier 3 price × chance to reach tier 3** with the incursions left (read from "N Incursions Remaining").
+- Ties go to a family the temple does not have yet, then to your **room priority** (default Cradle > Gems > Corrupting > Sacrificing > Currency).
+
+## Settings
+
+The plugin's **Incursion** tab lists the five S tier rooms. Drag them (or use the arrows) to set your priority, and edit each room's tier 3 price (defaults: 500c / 200c / 200c / 50c / 0c). Changes apply the next time you open the overlay. The tab also shows what the last reading saw.
 - If no result is S tier and one architect would only upgrade a non S room, it kills the **CHANGE** architect, so the room offers two fresh results next time.
 - Every S tier room, the Apex and the current room must connect to the Entrance. It plans the fewest doors and shows only the ones you can open now.
 
@@ -45,7 +51,7 @@ npm test                 # logic tests + end-to-end OCR on testdata/ screenshots
 npm run install:scalpel  # build and copy into %APPDATA%\Scalpel\plugins, then restart Scalpel
 ```
 
-`npm test` writes annotated screenshots and per-image logs to `test-output/`.
+`npm test` writes annotated screenshots and per-image logs to `test-output/`. `README=1 npm test` also regenerates the images in `docs/`.
 
 ## License
 

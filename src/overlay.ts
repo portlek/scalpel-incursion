@@ -8,7 +8,7 @@ import type { RgbaImage } from './image'
 import { type Ocr, tesseractOcr } from './ocr'
 import type { Prim } from './prims'
 import { canvasMeasure, renderSvg } from './render'
-import { loadPrices, STORAGE_LAST_LOG } from './settings'
+import { loadConfig, STORAGE_LAST_LOG } from './settings'
 
 /** Host APIs newer than the published SDK types (present in Scalpel 1.0.7). */
 type HostExtras = { onOverlayVisibility?: (handler: (visible: boolean) => void) => () => void }
@@ -68,9 +68,9 @@ export function mountOverlay(ctx: ScalpelPluginContext, container: HTMLElement):
     if (!cap) return // PoE not focused
     pending(cap, ocrPromise ? 'reading' : 'loading OCR')
     try {
-      const [ocr, prices] = await Promise.all([getOcr(), loadPrices(ctx)])
+      const [ocr, cfg] = await Promise.all([getOcr(), loadConfig(ctx)])
       const img: RgbaImage = { width: cap.width, height: cap.height, data: cap.pixels }
-      const a = await analyze(img, ocr, prices)
+      const a = await analyze(img, ocr, cfg)
       if (id !== run) return
       show(renderSvg(a.prims, cap.width, cap.height, measure), cap)
       void ctx.storage.set(STORAGE_LAST_LOG, { at: Date.now(), log: a.log })

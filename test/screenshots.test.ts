@@ -11,11 +11,13 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import sharp from 'sharp'
 import { createWorker, type Worker } from 'tesseract.js'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { analyze } from '../src/analyze'
+import { analyze, doorDir } from '../src/analyze'
+import { CYAN, titleParts } from '../src/decide'
+import type { Prim } from '../src/prims'
 import type { RgbaImage } from '../src/image'
 import { OCR_PARAMS, type Ocr, tesseractOcr } from '../src/ocr'
 import { renderSvg } from '../src/render'
-import { DEFAULT_PRICES } from '../src/rooms'
+import { DEFAULT_CONFIG } from '../src/rooms'
 
 interface Expected {
   slots: string[]
@@ -88,7 +90,7 @@ describe('screenshots', () => {
       const path = `testdata/${name}.webp`
       const img = await load(path)
       const t0 = performance.now()
-      const a = await analyze(img, ocr, DEFAULT_PRICES)
+      const a = await analyze(img, ocr, DEFAULT_CONFIG)
       const ms = performance.now() - t0
       writeFileSync(`test-output/${name}.log`, `${ms.toFixed(0)} ms\n${a.log.join('\n')}\n`)
       const svg = renderSvg(a.prims, img.width, img.height)
@@ -104,4 +106,39 @@ describe('screenshots', () => {
       expect(conn.split(', ').length).toBe(want.connections)
     }, 120_000)
   }
+})
+
+/**
+ * README images (README=1 npm test): real results from the clean screenshots,
+ * plus an UPGRADE badge drawn by the same renderer on temple1, since none of
+ * the test screenshots ends in an upgrade.
+ */
+describe.runIf(process.env.README)('README images', () => {
+  it('writes docs/', async () => {
+    const tile = { left: 1640, top: 595, width: 360, height: 250 }
+    const upgrade: Prim = {
+      type: 'badge',
+      y: 610,
+      margin: 8,
+      s: 1,
+      title: titleParts({ architect: '', kind: 'upgrade', target: null, rawTarget: '', right: true }),
+      arrows: [doorDir(4, 1).dir],
+      caption: [doorDir(4, 1).name, CYAN],
+    }
+    const upgradePng = await sharp('testdata/temple1.webp')
+      .composite([{ input: Buffer.from(renderSvg([upgrade], 2000, 1125)) }])
+      .png()
+      .toBuffer()
+    const tiles = [
+      await sharp('test-output/temple5.png').extract(tile).png().toBuffer(),
+      await sharp('test-output/temple3.png').extract(tile).png().toBuffer(),
+      await sharp(upgradePng).extract(tile).png().toBuffer(),
+      await sharp('test-output/temple4.png').extract(tile).png().toBuffer(),
+    ]
+    await sharp({ create: { width: 2 * tile.width + 10, height: 2 * tile.height + 10, channels: 4, background: '#0c0e12' } })
+      .composite(tiles.map((input, i) => ({ input, left: (i % 2) * (tile.width + 10), top: Math.floor(i / 2) * (tile.height + 10) })))
+      .png()
+      .toFile('docs/overlay-badges-upgrade.png')
+    await sharp('test-output/temple5.png').resize(1200).webp({ quality: 82 }).toFile('docs/overlay-example-door.webp')
+  })
 })

@@ -25,7 +25,7 @@ import { APEX, BOX_H, BOX_W, type Edge, edges, ENTRANCE, Layout, sameRow, SLOT_C
 import type { Ocr, OcrLine, Layout as OcrLayout, Rect } from './ocr'
 import { backup as backupDoor, plan, reachable } from './plan'
 import type { Prim } from './prims'
-import { findRoom, levenshtein, normalize, price, type Prices, type Room } from './rooms'
+import { type Config, findRoom, levenshtein, normalize, price, type Room } from './rooms'
 
 
 export interface Analysis {
@@ -156,7 +156,7 @@ function clusters(lines: OcrLine[]): [string, Rect][] {
   return out
 }
 
-export async function analyze(img: RgbaImage, ocr: Ocr, prices: Prices): Promise<Analysis> {
+export async function analyze(img: RgbaImage, ocr: Ocr, cfg: Config): Promise<Analysis> {
   const log: string[] = []
   const prims: Prim[] = []
 
@@ -256,7 +256,7 @@ export async function analyze(img: RgbaImage, ocr: Ocr, prices: Prices): Promise
   const eligible = slotRoom.filter((r, i) => i !== ENTRANCE && i !== APEX && (!r || r.tier < 3)).length
   const outlook: Outlook = { left, eligible }
   log.push(`outlook: remaining=${remainingCount} left=${left} eligible=${eligible}`)
-  const verdict = decide(curRoom, choices, others, outlook, prices)
+  const verdict = decide(curRoom, choices, others, outlook, cfg)
 
   // The room the current position will hold after following the advice.
   const after = slotRoom.slice()
@@ -280,7 +280,7 @@ export async function analyze(img: RgbaImage, ocr: Ocr, prices: Prices): Promise
   const fromCurrent = ([a, b]: Edge): Edge => (b === current ? [b, a] : [a, b])
   if (verdict.type === 'kill' || verdict.type === 'reroll') {
     const c = verdict.choice
-    const p = c.target ? price(c.target, prices) : 0
+    const p = c.target ? price(c.target, cfg.prices) : 0
     const t3 = c.target && p > 0 ? `, T3 ≈ ${p}c, chance ${(reachT3(c.target.tier, outlook) * 100).toFixed(0)}%` : ''
     log.push(`verdict: ${verdict.type} ${c.architect} ${choiceTitle(c)} -> ${targetName(c)}${t3}`)
   } else log.push(`verdict: ${verdict.type}`)
