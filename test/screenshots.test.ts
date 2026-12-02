@@ -1,0 +1,103 @@
+/**
+ * End-to-end check on saved temple screenshots: tesseract OCR + pixel reading +
+ * decision, against what the original Rust tool (Windows OCR) read from the
+ * same images. Writes annotated PNGs to test-output/.
+ */
+import { mkdirSync, writeFileSync } from 'node:fs'
+import sharp from 'sharp'
+import { createWorker, type Worker } from 'tesseract.js'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { analyze } from '../src/analyze'
+import type { RgbaImage } from '../src/image'
+import { OCR_PARAMS, type Ocr, tesseractOcr } from '../src/ocr'
+import { renderSvg } from '../src/render'
+import { DEFAULT_PRICES } from '../src/rooms'
+
+interface Expected {
+  slots: string[]
+  current: number
+  choices: string[]
+  connections: number
+}
+
+const CASES: Record<string, Expected> = {
+  temple1: {
+    slots: ['Apex of Atzoatl', 'Shrine of Empowerment', 'Tempest Generator', 'Flame Workshop', 'Cellar', 'Banquet Hall', 'Explosives Room', 'Halls', 'Guardhouse', "Jeweller's Workshop", 'Cloister', 'Entrance', "Armourer's Workshop"],
+    current: 4,
+    choices: ['SAĞ CHANGE -> Sparring Room', 'SOL CHANGE -> Hatchery'],
+    connections: 6,
+  },
+  temple3: {
+    slots: ['Apex of Atzoatl', 'Tempest Generator', 'Torment Cells', 'Pools of Restoration', 'Anomaly Research Lab', 'Guardhouse', "Armourer's Workshop", 'Tunnels', 'Halls', 'Vault', "Jeweller's Workshop", 'Entrance', 'Antechamber'],
+    current: 6,
+    choices: ['SAĞ UPGRADE -> Armoury', 'SOL CHANGE -> Flame Workshop'],
+    connections: 9,
+  },
+  temple4: {
+    slots: ['Apex of Atzoatl', 'Hall of Mettle', 'Torment Cells', 'Pools of Restoration', 'Anomaly Research Lab', 'Guardhouse', 'Flame Workshop', 'Tunnels', 'Halls', 'Vault', "Jeweller's Workshop", 'Entrance', 'Sacrificial Chamber'],
+    current: 6,
+    choices: ['SAĞ UPGRADE -> Royal Forge', 'SOL CHANGE -> Hatchery'],
+    connections: 11,
+  },
+  temple5: {
+    slots: ['Apex of Atzoatl', 'Hall of Mettle', "Armourer's Workshop", 'Pools of Restoration', 'Hatchery', 'Halls', "Jeweller's Workshop", 'Locus of Corruption', 'Storage Room', 'Tombs', 'Cloister', 'Entrance', 'Workshop'],
+    current: 10,
+    choices: ['SAĞ CHANGE -> Sacrificial Chamber', 'SOL CHANGE -> Vault'],
+    connections: 12,
+  },
+}
+
+let worker: Worker
+let ocr: Ocr
+
+beforeAll(async () => {
+  worker = await createWorker('eng', 1, { cachePath: 'node_modules/.cache/tesseract' })
+  await worker.setParameters(OCR_PARAMS)
+  let n = 0
+  ocr = tesseractOcr(worker, (img) => {
+    const png = sharp(Buffer.from(img.data.buffer, img.data.byteOffset, img.data.byteLength), {
+      raw: { width: img.width, height: img.height, channels: 4 },
+    })
+      .png()
+    // DUMP=1 saves every image sent to tesseract.
+    if (process.env.DUMP) {
+      mkdirSync('test-output/ocr', { recursive: true })
+      void png.clone().toFile(`test-output/ocr/${String(n++).padStart(3, '0')}.png`)
+    }
+    return png.toBuffer()
+  })
+}, 120_000)
+
+afterAll(async () => {
+  await worker?.terminate()
+})
+
+async function load(path: string): Promise<RgbaImage> {
+  const { data, info } = await sharp(path).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+  return { width: info.width, height: info.height, data: new Uint8ClampedArray(data.buffer, data.byteOffset, data.byteLength) }
+}
+
+describe('screenshots', () => {
+  mkdirSync('test-output', { recursive: true })
+  for (const [name, want] of Object.entries(CASES)) {
+    it(name, async () => {
+      const path = `testdata/${name}.webp`
+      const img = await load(path)
+      const t0 = performance.now()
+      const a = await analyze(img, ocr, DEFAULT_PRICES)
+      const ms = performance.now() - t0
+      writeFileSync(`test-output/${name}.log`, `${ms.toFixed(0)} ms\n${a.log.join('\n')}\n`)
+      const svg = renderSvg(a.prims, img.width, img.height)
+      writeFileSync(`test-output/${name}.svg`, svg)
+      await sharp(path).composite([{ input: Buffer.from(svg) }]).png().toFile(`test-output/${name}.png`)
+
+      const slots = a.log.filter((l) => l.startsWith('slot')).map((l) => l.slice(9, 37).trim())
+      expect(slots).toEqual(want.slots)
+      expect(a.log).toContain(`current: ${want.current} (${want.slots[want.current]})`)
+      const choices = a.log.filter((l) => l.startsWith('choice:')).map((l) => l.replace(/^choice: .*?(?=(SAĞ|SOL) )/, ''))
+      expect(choices).toEqual(want.choices)
+      const conn = a.log.find((l) => l.startsWith('connections:'))!
+      expect(conn.split(', ').length).toBe(want.connections)
+    }, 120_000)
+  }
+})

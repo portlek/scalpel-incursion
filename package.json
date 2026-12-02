@@ -1,0 +1,29 @@
+{
+  "name": "scalpel-incursion",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build && node scripts/copy-manifest.mjs",
+    "install:scalpel": "npm run build && node scripts/install.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "analyze": "vitest run test/screenshots.test.ts"
+  },
+  "dependencies": {
+    "tesseract.js": "^7.0.0"
+  },
+  "devDependencies": {
+    "@scalpelpoe/plugin-sdk": "^0.9.0",
+    "@types/node": "^25.9.1",
+    "@types/react": "^18.3.30",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^6.0.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "sharp": "^0.34.0",
+    "typescript": "^6.0.3",
+    "vite": "^8.0.16",
+    "vitest": "^4.0.0"
+  }
+}
