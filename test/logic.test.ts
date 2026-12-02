@@ -124,6 +124,19 @@ describe('decide', () => {
     expect(cleanOrder(['Gems', 'Gems', 'Nope', 3]).slice(0, 6)).toEqual(['Gems', 'Atziri', 'Corrupting', 'Sacrificing', 'Currency', 'Strongboxes'])
   })
 
+  it('prefers the higher final tier when tier 3 is out of reach', () => {
+    // In game: last incursion in Sacrificial Chamber.
+    const cs = [choice('upgrade', 'Hall of Offerings'), choice('change', "Gemcutter's Workshop")]
+    const last = { left: 0, eligible: 10 }
+    expect(killed(decide(room('Sacrificial Chamber'), cs, last, P))).toBe('Hall of Offerings')
+    // With time left, Gems T1 can still reach tier 3 and is higher in the order.
+    expect(killed(decide(room('Sacrificial Chamber'), cs, { left: 6, eligible: 10 }, P))).toBe("Gemcutter's Workshop")
+    // Same tier at the end: the order decides.
+    expect(killed(decide(room('Cellar'), [choice('change', 'Vault'), choice('change', 'Corruption Chamber')], last, P))).toBe('Corruption Chamber')
+    // A tier 2 room is not swapped for a fresh tier 1 at the end.
+    expect(killed(decide(room('Hall of Offerings'), [choice('change', "Gemcutter's Workshop")], last, P))).toBe('none')
+  })
+
   it('kills for Cradle of Creation over a non S upgrade', () => {
     const cs = [choice('upgrade', 'Hall of Heroes'), choice('change', 'Cradle of Creation')]
     expect(killed(decide(room('Hall of Mettle'), cs, { left: 11, eligible: 11 }, P))).toBe('Cradle of Creation')

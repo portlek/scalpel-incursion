@@ -121,13 +121,16 @@ function cmp(a: Key, b: Key): number {
   return 0
 }
 
-/** Ordering of room outcomes, following the player's family order: a wanted
- *  room that can still reach tier 3 with the incursions left comes first, then
- *  the family's place in the order, then the tier (so an upgrade beats a fresh
- *  room of the same family). Rooms that are not wanted rank lowest. */
+/** Ordering of room outcomes. A wanted room that can still reach tier 3 with
+ *  the incursions left comes first, ranked by the player's family order, then
+ *  tier (so an upgrade beats a fresh room of the same family). A wanted room
+ *  that can no longer reach tier 3 keeps the tier it ends with, so there the
+ *  tier counts first and the order only breaks ties: on the last incursion a
+ *  tier 2 Hall of Offerings beats a fresh tier 1 Gemcutter's Workshop.
+ *  Rooms that are not wanted rank lowest. */
 function rank(r: Room | null, o: Outlook, cfg: Config): Key {
   if (!isWanted(r, cfg)) return [0, 0, 0]
-  return [reachT3(r.tier, o) > 0 ? 1 : 0, priority(r, cfg.order), r.tier]
+  return reachT3(r.tier, o) > 0 ? [1, priority(r, cfg.order), r.tier] : [0, r.tier, priority(r, cfg.order)]
 }
 
 /**

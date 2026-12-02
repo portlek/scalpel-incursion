@@ -45,6 +45,14 @@ const CASES: Record<string, Expected> = {
     choices: ['RIGHT UPGRADE -> Royal Forge', 'LEFT CHANGE -> Hatchery'],
     connections: 11,
   },
+  // In-game 2026-12-02 (has an older badge drawn at the right edge). The last
+  // incursion: upgrading Sacrificial Chamber beats a fresh Gemcutter's Workshop.
+  temple6: {
+    slots: ['Apex of Atzoatl', 'Storage Room', 'Cradle of Creation', 'Vault', 'Sparring Room', 'Sacrificial Chamber', 'Corruption Chamber', "Armourer's Workshop", 'Strongbox Chamber', 'Tunnels', 'Torment Cells', 'Entrance', 'Flame Workshop'],
+    current: 5,
+    choices: ['RIGHT UPGRADE -> Hall of Offerings', "LEFT CHANGE -> Gemcutter's Workshop"],
+    connections: 15,
+  },
   temple5: {
     slots: ['Apex of Atzoatl', 'Hall of Mettle', "Armourer's Workshop", 'Pools of Restoration', 'Hatchery', 'Halls', "Jeweller's Workshop", 'Locus of Corruption', 'Storage Room', 'Tombs', 'Cloister', 'Entrance', 'Workshop'],
     current: 10,
