@@ -72,9 +72,9 @@ describe('plan', () => {
 
 describe('decide', () => {
   it('title colours', () => {
-    expect(titleParts({ ...choice('upgrade', 'Treasury'), right: false })).toEqual([['SOL ', BLUE], ['UPGRADE', BLUE]])
-    expect(titleParts({ ...choice('change', 'Vault'), right: true })).toEqual([['SAĞ ', GREEN], ['CHANGE', GREEN]])
-    expect(titleParts({ ...choice('upgrade', 'Treasury'), right: true })).toEqual([['SAĞ ', GREEN], ['UPGRADE', BLUE]])
+    expect(titleParts({ ...choice('upgrade', 'Treasury'), right: false })).toEqual([['LEFT ', BLUE], ['UPGRADE', BLUE]])
+    expect(titleParts({ ...choice('change', 'Vault'), right: true })).toEqual([['RIGHT ', GREEN], ['CHANGE', GREEN]])
+    expect(titleParts({ ...choice('upgrade', 'Treasury'), right: true })).toEqual([['RIGHT ', GREEN], ['UPGRADE', BLUE]])
   })
 
   it('decisions', () => {

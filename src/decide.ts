@@ -24,18 +24,18 @@ export interface Choice {
 
 export type ColoredText = [string, string]
 
-/** "SAĞ CHANGE", "SOL UPGRADE", or just the kind if the side is unknown. */
+/** "RIGHT CHANGE", "LEFT UPGRADE", or just the kind if the side is unknown. */
 export function choiceTitle(c: Choice): string {
   return titleParts(c)
     .map((p) => p[0])
     .join('')
 }
 
-/** The title as coloured parts: SAĞ / CHANGE green, SOL / UPGRADE blue. */
+/** The title as coloured parts: RIGHT / CHANGE green, LEFT / UPGRADE blue. */
 export function titleParts(c: Choice): ColoredText[] {
   const parts: ColoredText[] = []
-  if (c.right === true) parts.push(['SAĞ ', GREEN])
-  if (c.right === false) parts.push(['SOL ', BLUE])
+  if (c.right === true) parts.push(['RIGHT ', GREEN])
+  if (c.right === false) parts.push(['LEFT ', BLUE])
   parts.push(c.kind === 'upgrade' ? ['UPGRADE', BLUE] : ['CHANGE', GREEN])
   return parts
 }

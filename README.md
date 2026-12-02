@@ -6,8 +6,8 @@ Press the hotkey while the temple screen is open. A small box appears at the rig
 
 ![Badges](docs/badges.png)
 
-- **Top line:** the architect to kill. **SAĞ** (right) / **SOL** (left) is the architect's side in the incursion panel; **CHANGE** / **UPGRADE** is what killing them does to the room.
-- **Arrow:** the door to open from this room (**ÜST** up, **ALT** down, **SAĞ** right, **SOL** left). **YEDEK** marks a backup door: the room's shortest link to the Entrance needs no door here, so it opens a second route instead.
+- **Top line:** the architect to kill. **RIGHT** / **LEFT** is the architect's side in the incursion panel; **CHANGE** / **UPGRADE** is what killing them does to the room.
+- **Arrow:** the direction of the door to open from this room (UP, DOWN, LEFT, RIGHT or a diagonal such as UP RIGHT). **BACKUP** marks a backup door: the room's shortest link to the Entrance needs no door here, so it opens a second route instead.
 
 Nothing else is drawn. Press the hotkey again (or Esc) to hide it.
 

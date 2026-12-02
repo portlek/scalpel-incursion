@@ -36,18 +36,18 @@ export function Panel({ ctx }: { ctx: ScalpelPluginContext }) {
   return (
     <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12, overflow: 'auto', height: '100%' }}>
       <div style={box}>
-        <div style={{ fontWeight: 600, marginBottom: 6 }}>Kullanım</div>
+        <div style={{ fontWeight: 600, marginBottom: 6 }}>How to use</div>
         <div style={{ color: 'var(--text-dim, #9aa0a8)', lineHeight: 1.5 }}>
-          Settings → Macros'ta <b>Toggle Incursion Helper</b> tuşunu ata. Alva'da Temple of Atzoatl ekranı açıkken bas: sağ ortadaki
-          kutu hangi architect'in öldürüleceğini (SAĞ/SOL, CHANGE/UPGRADE) ve bu odadan açılacak kapının yönünü gösterir. Tekrar bas
-          ya da Esc: kapanır.
+          Bind <b>Toggle Incursion Helper</b> in Settings → Macros. Press it on Alva's Temple of Atzoatl screen: the box at the right
+          shows which architect to kill (RIGHT/LEFT, CHANGE/UPGRADE) and which way the door to open leaves this room. Press it again
+          or Esc to hide it.
         </div>
       </div>
 
       <div style={box}>
-        <div style={{ fontWeight: 600, marginBottom: 6 }}>T3 temple fiyatları (chaos)</div>
+        <div style={{ fontWeight: 600, marginBottom: 6 }}>Tier 3 temple prices (chaos)</div>
         <div style={{ color: 'var(--text-dim, #9aa0a8)', marginBottom: 8 }}>
-          Karar fiyat × T3'e ulaşma şansı ile verilir; eşitlikte öncelik yukarıdan aşağı.
+          Results are valued as price × chance to reach tier 3; ties follow this order, top first.
         </div>
         {prices && (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 90px', gap: 6, alignItems: 'center', maxWidth: 360 }}>
@@ -68,7 +68,7 @@ export function Panel({ ctx }: { ctx: ScalpelPluginContext }) {
               onClick={() => save({ ...DEFAULT_PRICES })}
               style={{ gridColumn: '1 / -1', justifySelf: 'start', marginTop: 4, background: 'transparent', color: 'var(--accent, #c8a060)', border: 'none', cursor: 'pointer', padding: 0 }}
             >
-              Varsayılana dön
+              Reset to defaults
             </button>
           </div>
         )}
@@ -76,9 +76,9 @@ export function Panel({ ctx }: { ctx: ScalpelPluginContext }) {
 
       <div style={box}>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-          <span style={{ fontWeight: 600 }}>Son okuma</span>
+          <span style={{ fontWeight: 600 }}>Last reading</span>
           <button type="button" onClick={reloadLog} style={{ background: 'transparent', color: 'var(--accent, #c8a060)', border: 'none', cursor: 'pointer' }}>
-            Yenile
+            Refresh
           </button>
         </div>
         {last ? (
@@ -87,7 +87,7 @@ export function Panel({ ctx }: { ctx: ScalpelPluginContext }) {
             <pre style={{ margin: 0, fontSize: 11, whiteSpace: 'pre-wrap', userSelect: 'text' }}>{last.log.join('\n')}</pre>
           </>
         ) : (
-          <div style={{ color: 'var(--text-dim, #9aa0a8)' }}>Henüz okuma yok.</div>
+          <div style={{ color: 'var(--text-dim, #9aa0a8)' }}>No reading yet.</div>
         )}
       </div>
     </div>

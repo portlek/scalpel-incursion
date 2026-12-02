@@ -66,7 +66,7 @@ export function mountOverlay(ctx: ScalpelPluginContext, container: HTMLElement):
     const cap = await ctx.captureGameWindow()
     if (id !== run) return
     if (!cap) return // PoE not focused
-    pending(cap, ocrPromise ? 'okunuyor' : 'OCR yükleniyor')
+    pending(cap, ocrPromise ? 'reading' : 'loading OCR')
     try {
       const [ocr, prices] = await Promise.all([getOcr(), loadPrices(ctx)])
       const img: RgbaImage = { width: cap.width, height: cap.height, data: cap.pixels }

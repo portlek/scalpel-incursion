@@ -24,25 +24,25 @@ const CASES: Record<string, Expected> = {
   temple1: {
     slots: ['Apex of Atzoatl', 'Shrine of Empowerment', 'Tempest Generator', 'Flame Workshop', 'Cellar', 'Banquet Hall', 'Explosives Room', 'Halls', 'Guardhouse', "Jeweller's Workshop", 'Cloister', 'Entrance', "Armourer's Workshop"],
     current: 4,
-    choices: ['SAĞ CHANGE -> Sparring Room', 'SOL CHANGE -> Hatchery'],
+    choices: ['RIGHT CHANGE -> Sparring Room', 'LEFT CHANGE -> Hatchery'],
     connections: 6,
   },
   temple3: {
     slots: ['Apex of Atzoatl', 'Tempest Generator', 'Torment Cells', 'Pools of Restoration', 'Anomaly Research Lab', 'Guardhouse', "Armourer's Workshop", 'Tunnels', 'Halls', 'Vault', "Jeweller's Workshop", 'Entrance', 'Antechamber'],
     current: 6,
-    choices: ['SAĞ UPGRADE -> Armoury', 'SOL CHANGE -> Flame Workshop'],
+    choices: ['RIGHT UPGRADE -> Armoury', 'LEFT CHANGE -> Flame Workshop'],
     connections: 9,
   },
   temple4: {
     slots: ['Apex of Atzoatl', 'Hall of Mettle', 'Torment Cells', 'Pools of Restoration', 'Anomaly Research Lab', 'Guardhouse', 'Flame Workshop', 'Tunnels', 'Halls', 'Vault', "Jeweller's Workshop", 'Entrance', 'Sacrificial Chamber'],
     current: 6,
-    choices: ['SAĞ UPGRADE -> Royal Forge', 'SOL CHANGE -> Hatchery'],
+    choices: ['RIGHT UPGRADE -> Royal Forge', 'LEFT CHANGE -> Hatchery'],
     connections: 11,
   },
   temple5: {
     slots: ['Apex of Atzoatl', 'Hall of Mettle', "Armourer's Workshop", 'Pools of Restoration', 'Hatchery', 'Halls', "Jeweller's Workshop", 'Locus of Corruption', 'Storage Room', 'Tombs', 'Cloister', 'Entrance', 'Workshop'],
     current: 10,
-    choices: ['SAĞ CHANGE -> Sacrificial Chamber', 'SOL CHANGE -> Vault'],
+    choices: ['RIGHT CHANGE -> Sacrificial Chamber', 'LEFT CHANGE -> Vault'],
     connections: 12,
   },
 }
@@ -94,7 +94,7 @@ describe('screenshots', () => {
       const slots = a.log.filter((l) => l.startsWith('slot')).map((l) => l.slice(9, 37).trim())
       expect(slots).toEqual(want.slots)
       expect(a.log).toContain(`current: ${want.current} (${want.slots[want.current]})`)
-      const choices = a.log.filter((l) => l.startsWith('choice:')).map((l) => l.replace(/^choice: .*?(?=(SAĞ|SOL) )/, ''))
+      const choices = a.log.filter((l) => l.startsWith('choice:')).map((l) => l.replace(/^choice: .*?(?=(RIGHT|LEFT) )/, ''))
       expect(choices).toEqual(want.choices)
       const conn = a.log.find((l) => l.startsWith('connections:'))!
       expect(conn.split(', ').length).toBe(want.connections)

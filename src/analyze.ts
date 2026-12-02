@@ -189,7 +189,7 @@ export async function analyze(img: RgbaImage, ocr: Ocr, prices: Prices): Promise
   }
   log.push(`anchors: title=${JSON.stringify(title)} remaining=${JSON.stringify(remaining)}`)
   if (!title && !remaining) {
-    prims.push(badge(Layout.fromAnchors(null, null, W, H), [['?', RED]], [], false, ['Temple bulunamadı', RED]))
+    prims.push(badge(Layout.fromAnchors(null, null, W, H), [['?', RED]], [], false, ['Temple not found', RED]))
     log.push('not the temple screen')
     return { prims, log }
   }
@@ -281,7 +281,7 @@ export async function analyze(img: RgbaImage, ocr: Ocr, prices: Prices): Promise
   if (verdict.type === 'kill' || verdict.type === 'reroll') {
     const c = verdict.choice
     const p = c.target ? price(c.target, prices) : 0
-    const t3 = c.target && p > 0 ? `, T3 ≈ ${p}c, şans %${(reachT3(c.target.tier, outlook) * 100).toFixed(0)}` : ''
+    const t3 = c.target && p > 0 ? `, T3 ≈ ${p}c, chance ${(reachT3(c.target.tier, outlook) * 100).toFixed(0)}%` : ''
     log.push(`verdict: ${verdict.type} ${c.architect} ${choiceTitle(c)} -> ${targetName(c)}${t3}`)
   } else log.push(`verdict: ${verdict.type}`)
   for (const e of doorsNow) {
@@ -312,9 +312,9 @@ function verdictTitle(v: Verdict): ColoredText[] {
     case 'reroll':
       return titleParts(v.choice)
     case 'killNone':
-      return [['ÖLDÜRME', YELLOW]]
+      return [['KILL NONE', YELLOW]]
     case 'doesntMatter':
-      return [['FARK ETMEZ', GRAY]]
+      return [['EITHER', GRAY]]
     case 'unread':
       return [['?', RED]]
   }
@@ -328,9 +328,9 @@ export function doorDir(a: number, b: number): { dir: [number, number]; name: st
   const dy = by - ay
   const len = Math.max(1, Math.hypot(dx, dy))
   let name: string
-  if (Math.abs(dy) < 0.4 * Math.abs(dx)) name = dx < 0 ? 'SOL' : 'SAĞ'
-  else if (Math.abs(dx) < 0.4 * Math.abs(dy)) name = dy < 0 ? 'ÜST' : 'ALT'
-  else name = `${dx < 0 ? 'SOL' : 'SAĞ'} ${dy < 0 ? 'ÜST' : 'ALT'}`
+  if (Math.abs(dy) < 0.4 * Math.abs(dx)) name = dx < 0 ? 'LEFT' : 'RIGHT'
+  else if (Math.abs(dx) < 0.4 * Math.abs(dy)) name = dy < 0 ? 'UP' : 'DOWN'
+  else name = `${dy < 0 ? 'UP' : 'DOWN'} ${dx < 0 ? 'LEFT' : 'RIGHT'}`
   return { dir: [dx / len, dy / len], name }
 }
 
@@ -341,11 +341,11 @@ function badge(lay: Layout, title: ColoredText[], doors: Edge[] | null, backup: 
   const [, y] = lay.toScreen(0, 610)
   let caption: ColoredText
   if (override) caption = override
-  else if (!doors) caption = ['Oda bulunamadı', RED]
-  else if (!doors.length) caption = ['Kapı yok', GRAY]
+  else if (!doors) caption = ['Room not found', RED]
+  else if (!doors.length) caption = ['No door', GRAY]
   else {
     const names = doors.map(([a, b]) => doorDir(a, b).name).join(' + ')
-    caption = [backup ? `YEDEK: ${names}` : names, CYAN]
+    caption = [backup ? `BACKUP: ${names}` : names, CYAN]
   }
   return {
     type: 'badge',
