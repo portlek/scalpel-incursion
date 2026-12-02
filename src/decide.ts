@@ -1,6 +1,6 @@
 /** Which architect to kill: parsing the incursion panel and valuing the results. */
 
-import { type Config, isWanted, levenshtein, matchRoomPrefix, normalize, priority, type Room } from './rooms'
+import { type Config, isWanted, levenshtein, matchRoomPrefix, normalize, priority, type Room, upgradeResult, upgradeStep } from './rooms'
 
 export const GREEN = '#40FF70'
 export const CYAN = '#00E5FF'
@@ -97,11 +97,12 @@ export interface Outlook {
   eligible: number
 }
 
-/** Chance that a room at `tier` still reaches tier 3: it needs `3 - tier` more
- *  incursions (each an upgrade), and each later incursion lands on it with
- *  chance 1 / `eligible`. P(X >= need) for X ~ Binomial(left, 1/eligible). */
-export function reachT3(tier: number, o: Outlook): number {
-  const need = Math.max(0, 3 - tier)
+/** Chance that a room at `tier` still reaches tier 3: it needs enough later
+ *  incursions to land on it (each an upgrade of `step` tiers), and each later
+ *  incursion lands on it with chance 1 / `eligible`.
+ *  P(X >= need) for X ~ Binomial(left, 1/eligible). */
+export function reachT3(tier: number, o: Outlook, step = 1): number {
+  const need = Math.max(0, Math.ceil((3 - tier) / step))
   if (need === 0) return 1
   const n = o.left
   if (need > n) return 0
@@ -113,6 +114,11 @@ export function reachT3(tier: number, o: Outlook): number {
     term *= (((n - k) / (k + 1)) * q) / Math.max(1 - q, 1e-9)
   }
   return Math.max(0, 1 - fewer)
+}
+
+/** The room a choice really leaves behind (see `upgradeResult`). */
+export function outcome(c: Choice, cfg: Config): Room | null {
+  return c.kind === 'upgrade' && c.target ? upgradeResult(c.target, cfg) : c.target
 }
 
 type Key = number[]
@@ -130,7 +136,7 @@ function cmp(a: Key, b: Key): number {
  *  Rooms that are not wanted rank lowest. */
 function rank(r: Room | null, o: Outlook, cfg: Config): Key {
   if (!isWanted(r, cfg)) return [0, 0, 0]
-  return reachT3(r.tier, o) > 0 ? [1, priority(r, cfg.order), r.tier] : [0, r.tier, priority(r, cfg.order)]
+  return reachT3(r.tier, o, upgradeStep(cfg)) > 0 ? [1, priority(r, cfg.order), r.tier] : [0, r.tier, priority(r, cfg.order)]
 }
 
 /**
@@ -141,8 +147,8 @@ function rank(r: Room | null, o: Outlook, cfg: Config): Key {
  */
 export function decide(cur: Room | null, choices: Choice[], o: Outlook, cfg: Config): Verdict {
   const curRank = rank(cur, o, cfg)
-  const improves = (c: Choice) => isWanted(c.target, cfg) && cmp(rank(c.target, o, cfg), curRank) > 0
-  const key = (c: Choice): Key => [improves(c) ? 1 : 0, ...rank(c.target, o, cfg), c.kind === 'upgrade' ? 1 : 0]
+  const improves = (c: Choice) => isWanted(outcome(c, cfg), cfg) && cmp(rank(outcome(c, cfg), o, cfg), curRank) > 0
+  const key = (c: Choice): Key => [improves(c) ? 1 : 0, ...rank(outcome(c, cfg), o, cfg), c.kind === 'upgrade' ? 1 : 0]
   // Like Rust's max_by_key: the last of equal maxima wins.
   let best: Choice | null = null
   for (const c of choices) if (!best || cmp(key(c), key(best)) >= 0) best = c

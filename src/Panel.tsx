@@ -1,8 +1,8 @@
-import { HotkeyField, type ScalpelPluginContext } from '@scalpelpoe/plugin-sdk'
+import { HotkeyField, type ScalpelPluginContext, Toggle } from '@scalpelpoe/plugin-sdk'
 import { useEffect, useState } from 'react'
 import { ROOM_INFO } from './roomInfo'
 import { type Config, DEFAULT_CONFIG, familyRooms, type RoomFamily } from './rooms'
-import { type LastLog, loadConfig, STORAGE_LAST_LOG, STORAGE_ORDER, STORAGE_WANTED } from './settings'
+import { type LastLog, loadConfig, STORAGE_DOUBLE_UPGRADE, STORAGE_LAST_LOG, STORAGE_ORDER, STORAGE_WANTED } from './settings'
 
 const box: React.CSSProperties = {
   background: 'var(--bg-card, #15181e)',
@@ -28,7 +28,8 @@ function move<T>(list: T[], from: number, to: number): T[] {
 }
 
 const toItems = (cfg: Config): Item[] => [...cfg.order.slice(0, cfg.wanted), CUT, ...cfg.order.slice(cfg.wanted)]
-const fromItems = (items: Item[]): Config => ({
+const fromItems = (items: Item[], cfg: Config): Config => ({
+  ...cfg,
   order: items.filter((i): i is RoomFamily => i !== CUT),
   wanted: items.indexOf(CUT),
 })
@@ -160,6 +161,29 @@ function RoomRow({ f, rank, wanted }: { f: RoomFamily; rank: number; wanted: boo
   )
 }
 
+function AtlasBox({ ctx }: { ctx: ScalpelPluginContext }) {
+  const [on, setOn] = useState<boolean | null>(null)
+  useEffect(() => {
+    void loadConfig(ctx).then((c) => setOn(c.doubleUpgrade))
+  }, [])
+  const set = (v: boolean) => {
+    setOn(v)
+    void ctx.storage.set(STORAGE_DOUBLE_UPGRADE, v)
+  }
+  return (
+    <div style={box}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <span style={{ fontWeight: 600 }}>Upgrades skip a tier</span>
+        {on !== null && <Toggle checked={on} onChange={set} />}
+      </div>
+      <div style={{ color: dim, marginTop: 6, lineHeight: 1.5 }}>
+        Turn on if you have the atlas passive that upgrades a room one extra tier: an upgrade then goes from tier 1 straight to tier 3
+        (the panel still names the tier 2 room). The advice and the tier 3 chances count with it.
+      </div>
+    </div>
+  )
+}
+
 function PriorityBox({ ctx }: { ctx: ScalpelPluginContext }) {
   const [cfg, setCfg] = useState<Config | null>(null)
   const [dragging, setDragging] = useState<number | null>(null)
@@ -176,7 +200,7 @@ function PriorityBox({ ctx }: { ctx: ScalpelPluginContext }) {
   }
   const items = cfg ? toItems(cfg) : []
   const reorder = (from: number, to: number) => {
-    if (from !== to && to >= 0 && to < items.length) save(fromItems(move(items, from, to)))
+    if (from !== to && to >= 0 && to < items.length) save(fromItems(move(items, from, to), cfg!))
   }
 
   return (
@@ -258,7 +282,7 @@ function PriorityBox({ ctx }: { ctx: ScalpelPluginContext }) {
             )
           })}
           <div style={{ display: 'flex', gap: 16, marginTop: 4 }}>
-            <button type="button" onClick={() => save({ ...DEFAULT_CONFIG, order: [...DEFAULT_CONFIG.order] })} style={linkButton}>
+            <button type="button" onClick={() => save({ ...cfg, order: [...DEFAULT_CONFIG.order], wanted: DEFAULT_CONFIG.wanted })} style={linkButton}>
               Reset to defaults
             </button>
             <button type="button" onClick={() => ctx.openExternal('https://www.poewiki.net/wiki/Incursion_room')} style={linkButton}>
@@ -303,6 +327,7 @@ export function Panel({ ctx }: { ctx: ScalpelPluginContext }) {
   return (
     <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12, overflow: 'auto', height: '100%' }}>
       <HotkeyBox ctx={ctx} />
+      <AtlasBox ctx={ctx} />
       <PriorityBox ctx={ctx} />
       {/* What the last overlay run saw: for troubleshooting, developer mode only. */}
       {dev && (

@@ -12,6 +12,7 @@ import {
   type Outlook,
   parseChoice,
   parseRemaining,
+  outcome,
   reachT3,
   RED,
   targetName,
@@ -25,7 +26,7 @@ import { adjacent, APEX, BOX_H, BOX_W, type Edge, edges, ENTRANCE, Layout, sameR
 import type { Ocr, OcrLine, Layout as OcrLayout, Rect } from './ocr'
 import { backup as backupDoor, plan, reachable } from './plan'
 import type { Prim } from './prims'
-import { type Config, findRoom, isWanted, levenshtein, normalize, type Room } from './rooms'
+import { type Config, findRoom, isWanted, levenshtein, normalize, type Room, upgradeStep } from './rooms'
 
 /** Text bands of the incursion panel, in reference-frame px [x0, y0, x1, y1]:
  *  room title, right architect, left architect. */
@@ -277,7 +278,7 @@ export async function analyze(img: RgbaImage, ocr: Ocr, cfg: Config): Promise<An
 
   // The room the current position will hold after following the advice.
   const after = slotRoom.slice()
-  if (current !== null && (verdict.type === 'kill' || verdict.type === 'reroll')) after[current] = verdict.choice.target
+  if (current !== null && (verdict.type === 'kill' || verdict.type === 'reroll')) after[current] = outcome(verdict.choice, cfg)
 
   // 6. Doors: every wanted room, the Apex and the current room must connect to
   // the Entrance. The current room is included even when it is not S tier: its
@@ -306,8 +307,10 @@ export async function analyze(img: RgbaImage, ocr: Ocr, cfg: Config): Promise<An
   const fromCurrent = ([a, b]: Edge): Edge => (b === current ? [b, a] : [a, b])
   if (verdict.type === 'kill' || verdict.type === 'reroll') {
     const c = verdict.choice
-    const t3 = isWanted(c.target, cfg) ? `, T3 chance ${(reachT3(c.target.tier, outlook) * 100).toFixed(0)}%` : ''
-    log.push(`verdict: ${verdict.type} ${c.architect} ${choiceTitle(c)} -> ${targetName(c)}${t3}`)
+    const res = outcome(c, cfg)
+    const t3 = isWanted(res, cfg) ? `, T3 chance ${(reachT3(res.tier, outlook, upgradeStep(cfg)) * 100).toFixed(0)}%` : ''
+    const really = res && res !== c.target ? ` (really ${res.name}: extra tier)` : ''
+    log.push(`verdict: ${verdict.type} ${c.architect} ${choiceTitle(c)} -> ${targetName(c)}${really}${t3}`)
   } else log.push(`verdict: ${verdict.type}`)
   for (const e of doorsNow) {
     const [a, b] = fromCurrent(e)

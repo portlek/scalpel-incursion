@@ -51,6 +51,9 @@ export interface Config {
   /** How many families at the top of `order` are wanted (treated as S tier:
    *  worth killing for and linked to the Entrance). The rest do not matter. */
   wanted: number
+  /** The atlas passive that upgrades a room one extra tier: an upgrade goes
+   *  two tiers at once (tier 1 straight to tier 3). */
+  doubleUpgrade: boolean
 }
 
 /** True when `r` belongs to one of the wanted families in `cfg`. */
@@ -103,7 +106,18 @@ export const DEFAULT_ORDER: RoomFamily[] = [
   ...FAMILIES.map(([f]) => f as RoomFamily).filter((f) => !(S_FAMILIES as readonly string[]).includes(f)),
 ]
 
-export const DEFAULT_CONFIG: Config = { order: [...DEFAULT_ORDER], wanted: S_FAMILIES.length }
+export const DEFAULT_CONFIG: Config = { order: [...DEFAULT_ORDER], wanted: S_FAMILIES.length, doubleUpgrade: true }
+
+/** Tiers one upgrade adds. */
+export const upgradeStep = (cfg: Config): number => (cfg.doubleUpgrade ? 2 : 1)
+
+/** The room an upgrade really leaves: the panel names the next tier, but with
+ *  the extra-tier atlas passive the room goes one tier further. */
+export function upgradeResult(named: Room, cfg: Config): Room {
+  if (named.family === 'Empty' || named.tier >= 3 || upgradeStep(cfg) === 1) return named
+  const name = familyRooms(named.family)[Math.min(3, named.tier + upgradeStep(cfg) - 1) - 1]
+  return ALL_ROOMS.find((r) => r.name === name) ?? named
+}
 
 /** Tier 1, 2 and 3 room names of a family. */
 export function familyRooms(f: RoomFamily): [string, string, string] {

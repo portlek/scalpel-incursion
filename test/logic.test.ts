@@ -2,13 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { type Choice, decide, type Kind, type Outlook, parseChoice, parseRemaining, reachT3, targetName, titleParts, type Verdict, BLUE, GREEN, RED, YELLOW } from '../src/decide'
 import { APEX, ENTRANCE, type Edge } from '../src/layout'
 import { backup, plan } from '../src/plan'
-import { DEFAULT_CONFIG, matchRoom, matchRoomPrefix, type Room } from '../src/rooms'
+import { DEFAULT_CONFIG, matchRoom, matchRoomPrefix, type Room, upgradeResult } from '../src/rooms'
 import { cleanConfig, cleanOrder } from '../src/settings'
 
 const room = (name: string): Room | null => matchRoom(name)?.room ?? null
 const choice = (kind: Kind, target: string): Choice => ({ architect: target, kind, target: room(target), rawTarget: target, right: null })
 const MID: Outlook = { left: 5, eligible: 10 }
 const P = DEFAULT_CONFIG
+/** Without the extra-tier upgrade passive. */
+const SINGLE = { ...DEFAULT_CONFIG, doubleUpgrade: false }
 
 function killed(v: Verdict): string | null {
   switch (v.type) {
@@ -105,7 +107,7 @@ describe('decide', () => {
 
   it('skips rooms that can no longer reach tier 3', () => {
     const pair = [choice('upgrade', 'Apex of Ascension'), choice('change', 'Corruption Chamber')]
-    const d = (cs: Choice[], o: Outlook) => killed(decide(room('Hall of Offerings'), cs, o, P))
+    const d = (cs: Choice[], o: Outlook) => killed(decide(room('Hall of Offerings'), cs, o, SINGLE))
     expect(d(pair, { left: 10, eligible: 10 })).toBe('Corruption Chamber')
     // One incursion left: a fresh tier 1 room cannot reach tier 3, finishing this one can.
     expect(d(pair, { left: 1, eligible: 10 })).toBe('Apex of Ascension')
@@ -122,6 +124,30 @@ describe('decide', () => {
     expect(d('Vault', [choice('upgrade', 'Treasury'), choice('change', 'Corruption Chamber')])).toBe('Treasury')
     expect(d('Cellar', [choice('change', 'Vault'), choice('change', 'Cradle of Creation')])).toBe('Vault')
     expect(cleanOrder(['Gems', 'Gems', 'Nope', 3]).slice(0, 6)).toEqual(['Gems', 'Atziri', 'Corrupting', 'Sacrificing', 'Currency', 'Strongboxes'])
+  })
+
+  it('counts the extra-tier upgrade passive', () => {
+    expect(DEFAULT_CONFIG.doubleUpgrade).toBe(true)
+    // The panel names the tier 2 room; the room really goes to tier 3.
+    expect(upgradeResult(room('Hall of Offerings')!, P).name).toBe('Apex of Ascension')
+    expect(upgradeResult(room('Hall of Offerings')!, SINGLE).name).toBe('Hall of Offerings')
+    expect(upgradeResult(room('Apex of Ascension')!, P).name).toBe('Apex of Ascension')
+    // A fresh tier 1 room needs one upgrade, not two.
+    expect(reachT3(1, { left: 1, eligible: 10 }, 2)).toBeCloseTo(0.1)
+    expect(reachT3(1, { left: 1, eligible: 10 }, 1)).toBe(0)
+    // One incursion left after this: a fresh Corruption Chamber can still make tier 3.
+    const pair = [choice('upgrade', 'Apex of Ascension'), choice('change', 'Corruption Chamber')]
+    expect(killed(decide(room('Hall of Offerings'), pair, { left: 1, eligible: 10 }, P))).toBe('Corruption Chamber')
+    // Last incursion in Sacrificial Chamber: the upgrade is really Apex of Ascension.
+    const last = [choice('upgrade', 'Hall of Offerings'), choice('change', "Gemcutter's Workshop")]
+    expect(killed(decide(room('Sacrificial Chamber'), last, { left: 0, eligible: 10 }, P))).toBe('Hall of Offerings')
+    // Upgrading Vault lands on Wealth of the Vaal (tier 3, certain) ...
+    const vault = [choice('upgrade', 'Treasury'), choice('change', 'Corruption Chamber')]
+    expect(killed(decide(room('Vault'), vault, { left: 0, eligible: 10 }, P))).toBe('Treasury')
+    // ... while a fresh Corruption Chamber, higher in the order, can still make it with time left.
+    expect(killed(decide(room('Vault'), vault, { left: 6, eligible: 10 }, P))).toBe('Corruption Chamber')
+    expect(cleanConfig(null, null, false).doubleUpgrade).toBe(false)
+    expect(cleanConfig(null, null, 'x').doubleUpgrade).toBe(true)
   })
 
   it('prefers the higher final tier when tier 3 is out of reach', () => {
