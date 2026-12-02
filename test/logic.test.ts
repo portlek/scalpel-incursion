@@ -124,6 +124,11 @@ describe('decide', () => {
     expect(cleanOrder(['Gems', 'Gems', 'Nope', 3]).slice(0, 6)).toEqual(['Gems', 'Atziri', 'Corrupting', 'Sacrificing', 'Currency', 'Strongboxes'])
   })
 
+  it('kills for Cradle of Creation over a non S upgrade', () => {
+    const cs = [choice('upgrade', 'Hall of Heroes'), choice('change', 'Cradle of Creation')]
+    expect(killed(decide(room('Hall of Mettle'), cs, { left: 11, eligible: 11 }, P))).toBe('Cradle of Creation')
+  })
+
   it('treats only rooms above the line as wanted', () => {
     // Defaults: Breach is below the line, so the choice does not matter.
     const pick = [choice('change', 'Anomaly Research Lab'), choice('change', 'Hatchery')]
@@ -150,6 +155,12 @@ describe('decide', () => {
   })
 
   it('parses architect lines', () => {
+    // In-game reading: "TO" came out as "10" (dropped) and KILL / CHANGE misread.
+    const cradle = parseChoice(') (Kier To CHANCE 10 CRADLE OF CREATION)')
+    expect(cradle?.kind).toBe('change')
+    expect(cradle?.target?.name).toBe('Cradle of Creation')
+    expect(parseChoice('(Ke to UPGRADE TO HALL OF HEROES)')?.target?.name).toBe('Hall of Heroes')
+    expect(parseChoice('(Kill to change)')).toBeNull()
     const c = parseChoice('TICABA, ARCHITECT OF THE ARENA (KILL TO CHANGE TO HATCHERY)')
     expect(c).toMatchObject({ architect: 'TICABA', kind: 'change', target: { name: 'Hatchery' } })
     const u = parseChoice('CITAQUAtOTt„ ARCHITECT OF THE SWARM (KILL TO UPGRADE TO ROYAL FORCE)')

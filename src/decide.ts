@@ -64,11 +64,14 @@ export function parseChoice(text: string): Choice | null {
     if (isWord(toks[i], 'upgrade')) kind = 'upgrade'
     else if (isWord(toks[i], 'change')) kind = 'change'
     else continue
+    // "to" after the kind; OCR may lose it (read as "10", digits are dropped).
     const next = toks[i + 1]
-    if (next === undefined || !(next.length <= 3 && levenshtein(next, 'to') <= 1)) continue
+    if (next === undefined) continue
+    const skip = next.length <= 3 && levenshtein(next, 'to') <= 1 ? 2 : 1
     // OCR junk between the words ("sacrificial nn chamber"): no room name
     // has a word shorter than 3 letters except "of".
-    const rest = toks.slice(i + 2).filter((t) => t.length >= 3 || t === 'of')
+    const rest = toks.slice(i + skip).filter((t) => t.length >= 3 || t === 'of')
+    if (rest.length === 0) continue
     // "Name, Architect of the X (Kill to ...)": keep the name only.
     let architect = text.split(/[,„‚(]/)[0] ?? ''
     const at = architect.toLowerCase().indexOf(' architect')
