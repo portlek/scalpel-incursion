@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type Choice, decide, type Kind, type Outlook, parseChoice, parseRemaining, reachT3, targetName, titleParts, type Verdict, BLUE, GREEN } from '../src/decide'
+import { type Choice, decide, type Kind, type Outlook, parseChoice, parseRemaining, reachT3, targetName, titleParts, type Verdict, BLUE, GREEN, RED, YELLOW } from '../src/decide'
 import { APEX, ENTRANCE, type Edge } from '../src/layout'
 import { backup, plan } from '../src/plan'
 import { DEFAULT_PRICES, matchRoom, matchRoomPrefix, type Room } from '../src/rooms'
@@ -72,9 +72,9 @@ describe('plan', () => {
 
 describe('decide', () => {
   it('title colours', () => {
-    expect(titleParts({ ...choice('upgrade', 'Treasury'), right: false })).toEqual([['LEFT ', BLUE], ['UPGRADE', BLUE]])
-    expect(titleParts({ ...choice('change', 'Vault'), right: true })).toEqual([['RIGHT ', GREEN], ['CHANGE', GREEN]])
-    expect(titleParts({ ...choice('upgrade', 'Treasury'), right: true })).toEqual([['RIGHT ', GREEN], ['UPGRADE', BLUE]])
+    expect(titleParts({ ...choice('upgrade', 'Treasury'), right: false })).toEqual([['LEFT ', RED], ['UPGRADE', YELLOW]])
+    expect(titleParts({ ...choice('change', 'Vault'), right: true })).toEqual([['RIGHT ', BLUE], ['CHANGE', GREEN]])
+    expect(titleParts({ ...choice('upgrade', 'Treasury'), right: true })).toEqual([['RIGHT ', BLUE], ['UPGRADE', YELLOW]])
   })
 
   it('decisions', () => {

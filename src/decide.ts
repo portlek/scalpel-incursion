@@ -31,12 +31,12 @@ export function choiceTitle(c: Choice): string {
     .join('')
 }
 
-/** The title as coloured parts: RIGHT / CHANGE green, LEFT / UPGRADE blue. */
+/** The title as coloured parts: LEFT red, RIGHT blue, CHANGE green, UPGRADE yellow. */
 export function titleParts(c: Choice): ColoredText[] {
   const parts: ColoredText[] = []
-  if (c.right === true) parts.push(['RIGHT ', GREEN])
-  if (c.right === false) parts.push(['LEFT ', BLUE])
-  parts.push(c.kind === 'upgrade' ? ['UPGRADE', BLUE] : ['CHANGE', GREEN])
+  if (c.right === true) parts.push(['RIGHT ', BLUE])
+  if (c.right === false) parts.push(['LEFT ', RED])
+  parts.push(c.kind === 'upgrade' ? ['UPGRADE', YELLOW] : ['CHANGE', GREEN])
   return parts
 }
 
