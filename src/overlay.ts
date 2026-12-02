@@ -2,6 +2,7 @@
 
 import type { GameCapture, ScalpelPluginContext } from '@scalpelpoe/plugin-sdk'
 import { pasteInto, readRect } from './capture'
+import { grabGameFrame } from './stream'
 import { createWorker } from 'tesseract.js'
 import { analyze } from './analyze'
 import { GRAY } from './decide'
@@ -51,6 +52,16 @@ let known: { width: number; height: number; scale: number } | null = null
  *  later ones only `readRect` of it (the rest stays black), which keeps the
  *  work on Scalpel's main process, and with it the mouse stall, small. */
 async function captureTemple(ctx: ScalpelPluginContext): Promise<{ img: RgbaImage; frame: Frame; captured: string } | null> {
+  // Preferred: a frame from a media stream, captured off Scalpel's main process.
+  const t = await grabGameFrame()
+  if (t) {
+    const { img } = t
+    return {
+      img,
+      frame: { width: img.width, height: img.height, scale: t.scale, origin: { x: 0, y: 0 } },
+      captured: `stream ${img.width}x${img.height}`,
+    }
+  }
   if (known) {
     const { width: gw, height: gh, scale } = known
     const w = Math.round(gw * scale)
