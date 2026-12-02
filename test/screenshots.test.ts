@@ -115,7 +115,7 @@ describe('screenshots', () => {
  */
 describe.runIf(process.env.README)('README images', () => {
   it('writes docs/', async () => {
-    const tile = { left: 1640, top: 595, width: 360, height: 250 }
+    const tile = { left: 1640, top: 595, width: 360, height: 270 }
     const upgrade: Prim = {
       type: 'badge',
       y: 610,
@@ -138,7 +138,7 @@ describe.runIf(process.env.README)('README images', () => {
     await sharp({ create: { width: 2 * tile.width + 10, height: 2 * tile.height + 10, channels: 4, background: '#0c0e12' } })
       .composite(tiles.map((input, i) => ({ input, left: (i % 2) * (tile.width + 10), top: Math.floor(i / 2) * (tile.height + 10) })))
       .png()
-      .toFile('docs/badges.v5.png')
-    await sharp('test-output/temple5.png').resize(1200).webp({ quality: 82 }).toFile('docs/example.v5.webp')
+      .toFile('docs/badges.v6.png')
+    await sharp('test-output/temple5.png').resize(1200).webp({ quality: 82 }).toFile('docs/example.v6.webp')
   })
 })

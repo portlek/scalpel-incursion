@@ -1,15 +1,8 @@
-import type { ScalpelPluginContext } from '@scalpelpoe/plugin-sdk'
+import { HotkeyField, type ScalpelPluginContext } from '@scalpelpoe/plugin-sdk'
 import { useEffect, useState } from 'react'
-import { type Config, DEFAULT_CONFIG, type SFamily } from './rooms'
-import { type LastLog, loadConfig, STORAGE_LAST_LOG, STORAGE_ORDER } from './settings'
-
-const T3_ROOM: Record<SFamily, string> = {
-  Atziri: 'Cradle of Creation',
-  Gems: "Doryani's Institute",
-  Corrupting: 'Locus of Corruption',
-  Sacrificing: 'Apex of Ascension',
-  Currency: 'Wealth of the Vaal',
-}
+import { ROOM_INFO } from './roomInfo'
+import { type Config, DEFAULT_CONFIG, familyRooms, type RoomFamily } from './rooms'
+import { type LastLog, loadConfig, STORAGE_LAST_LOG, STORAGE_ORDER, STORAGE_WANTED } from './settings'
 
 const box: React.CSSProperties = {
   background: 'var(--bg-card, #15181e)',
@@ -18,8 +11,14 @@ const box: React.CSSProperties = {
   padding: 12,
 }
 
-const linkButton: React.CSSProperties = { background: 'transparent', color: 'var(--accent, #c8a060)', border: 'none', cursor: 'pointer', padding: 0 }
-const iconButton: React.CSSProperties = { ...linkButton, color: 'var(--text-dim, #9aa0a8)', width: 18, fontSize: 11 }
+const dim = 'var(--text-dim, #9aa0a8)'
+const accent = 'var(--accent, #c8a060)'
+const linkButton: React.CSSProperties = { background: 'transparent', color: accent, border: 'none', cursor: 'pointer', padding: 0 }
+const iconButton: React.CSSProperties = { ...linkButton, color: dim, width: 18, fontSize: 11 }
+
+/** The divider between wanted and unwanted rooms, as an item of the list. */
+const CUT = '|' as const
+type Item = RoomFamily | typeof CUT
 
 function move<T>(list: T[], from: number, to: number): T[] {
   const next = list.slice()
@@ -28,49 +27,163 @@ function move<T>(list: T[], from: number, to: number): T[] {
   return next
 }
 
-export function Panel({ ctx }: { ctx: ScalpelPluginContext }) {
+const toItems = (cfg: Config): Item[] => [...cfg.order.slice(0, cfg.wanted), CUT, ...cfg.order.slice(cfg.wanted)]
+const fromItems = (items: Item[]): Config => ({
+  order: items.filter((i): i is RoomFamily => i !== CUT),
+  wanted: items.indexOf(CUT),
+})
+
+// --- Overlay hotkey -------------------------------------------------------
+// Scalpel keeps the overlay toggle with its app macros, as the action
+// "plugin-overlay:<id>". The SDK has no call to bind it, so the tab reads and
+// writes that list through the host's settings bridge, like Settings → Macros.
+
+interface Macro {
+  action: string
+  hotkey: string
+  [k: string]: unknown
+}
+interface HostSettings {
+  appMacros?: Macro[]
+  hotkey?: string
+  priceCheckHotkey?: string
+}
+interface HostApi {
+  getSettings(): Promise<HostSettings>
+  setSetting(key: string, value: unknown): Promise<void>
+}
+function hostApi(): HostApi | null {
+  const api = (window as unknown as { api?: Partial<HostApi> }).api
+  return api?.getSettings && api.setSetting ? (api as HostApi) : null
+}
+
+function HotkeyBox({ ctx }: { ctx: ScalpelPluginContext }) {
+  const action = `plugin-overlay:${ctx.pluginId}`
+  const api = hostApi()
+  const [hotkey, setHotkey] = useState<string | null>(null)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    void api
+      ?.getSettings()
+      .then((s) => setHotkey(s.appMacros?.find((m) => m.action === action)?.hotkey ?? ''))
+      .catch(() => setHotkey(''))
+  }, [])
+
+  const bind = async (next: string) => {
+    if (!api) return
+    const s = await api.getSettings()
+    const macros = [...(s.appMacros ?? [])]
+    if (next) {
+      const clash = macros.some((m) => m.action !== action && m.hotkey === next) || s.hotkey === next || s.priceCheckHotkey === next
+      if (clash) {
+        setError(`${next} is already used by another Scalpel hotkey.`)
+        return
+      }
+    }
+    const i = macros.findIndex((m) => m.action === action)
+    if (i >= 0) macros[i] = { ...macros[i], hotkey: next }
+    else macros.push({ action, hotkey: next })
+    await api.setSetting('appMacros', macros)
+    setError('')
+    setHotkey(next)
+  }
+
+  return (
+    <div style={box}>
+      <div style={{ fontWeight: 600, marginBottom: 6 }}>Hotkey</div>
+      <div style={{ color: dim, marginBottom: 8, lineHeight: 1.5 }}>
+        Press it on Alva's Temple of Atzoatl screen to show the advice; press it again or Esc to hide it. It is the same key as{' '}
+        <b>Toggle Incursion Helper</b> in Settings → Macros.
+      </div>
+      {!api ? (
+        <div style={{ color: dim }}>Bind it in Settings → Macros.</div>
+      ) : hotkey === null ? null : (
+        <div style={{ maxWidth: 420 }}>
+          <HotkeyField value={hotkey} onChange={(v) => void bind(v)} placeholder="Click to set a hotkey" />
+        </div>
+      )}
+      {error && <div style={{ color: '#ff6b6b', marginTop: 6 }}>{error}</div>}
+    </div>
+  )
+}
+
+// --- Room priority ----------------------------------------------------------
+
+function RoomRow({ f, rank, wanted }: { f: RoomFamily; rank: number; wanted: boolean }) {
+  const [hover, setHover] = useState(false)
+  const [t1, t2, t3] = familyRooms(f)
+  return (
+    <span style={{ position: 'relative', opacity: wanted ? 1 : 0.6 }} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
+      <span style={{ color: dim, marginRight: 6 }}>{rank}.</span>
+      {t3}
+      {hover && (
+        <span
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: '100%',
+            marginTop: 6,
+            zIndex: 10,
+            width: 300,
+            padding: '8px 10px',
+            borderRadius: 6,
+            background: 'var(--bg, #0c0e12)',
+            border: `1px solid ${accent}`,
+            boxShadow: '0 4px 14px rgba(0,0,0,0.5)',
+            lineHeight: 1.45,
+            pointerEvents: 'none',
+            whiteSpace: 'normal',
+          }}
+        >
+          <span style={{ display: 'block', fontWeight: 600, marginBottom: 4 }}>{t3}</span>
+          <span style={{ display: 'block', color: dim, fontSize: 11, marginBottom: 6 }}>
+            Tier 1 {t1} → tier 2 {t2} → tier 3 {t3}
+          </span>
+          <span style={{ display: 'block' }}>{ROOM_INFO[f]}</span>
+          {!wanted && <span style={{ display: 'block', color: dim, marginTop: 6, fontSize: 11 }}>Below the line: the advice ignores it.</span>}
+        </span>
+      )}
+    </span>
+  )
+}
+
+function PriorityBox({ ctx }: { ctx: ScalpelPluginContext }) {
   const [cfg, setCfg] = useState<Config | null>(null)
-  const [last, setLast] = useState<LastLog | null>(null)
   const [dragging, setDragging] = useState<number | null>(null)
   const [over, setOver] = useState<number | null>(null)
 
-  const reloadLog = () => void ctx.storage.get<LastLog>(STORAGE_LAST_LOG).then(setLast).catch(() => undefined)
   useEffect(() => {
     void loadConfig(ctx).then(setCfg)
-    reloadLog()
   }, [])
 
   const save = (next: Config) => {
     setCfg(next)
     void ctx.storage.set(STORAGE_ORDER, next.order)
+    void ctx.storage.set(STORAGE_WANTED, next.wanted)
   }
+  const items = cfg ? toItems(cfg) : []
   const reorder = (from: number, to: number) => {
-    if (cfg && from !== to && to >= 0 && to < cfg.order.length) save({ ...cfg, order: move(cfg.order, from, to) })
+    if (from !== to && to >= 0 && to < items.length) save(fromItems(move(items, from, to)))
   }
 
   return (
-    <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12, overflow: 'auto', height: '100%' }}>
-      <div style={box}>
-        <div style={{ fontWeight: 600, marginBottom: 6 }}>How to use</div>
-        <div style={{ color: 'var(--text-dim, #9aa0a8)', lineHeight: 1.5 }}>
-          Bind <b>Toggle Incursion Helper</b> in Settings → Macros. Press it on Alva's Temple of Atzoatl screen: the box at the right
-          shows which architect to kill (RIGHT/LEFT, CHANGE/UPGRADE) and, under DOOR, which way the door to open leaves this room.
-          Press it again or Esc to hide it.
-        </div>
+    <div style={box}>
+      <div style={{ fontWeight: 600, marginBottom: 6 }}>Room priority</div>
+      <div style={{ color: dim, marginBottom: 8, lineHeight: 1.5 }}>
+        Drag to reorder (or use the arrows), most wanted first. Rooms above the line are wanted: the advice kills the architect whose
+        result is highest here, prefers an upgrade within a family, skips rooms that can no longer reach tier 3, and links every wanted
+        room to the Entrance. Rooms below the line do not matter; drag the line to move the cut. Hover a room to see what it does.
       </div>
-
-      <div style={box}>
-        <div style={{ fontWeight: 600, marginBottom: 6 }}>Room priority</div>
-        <div style={{ color: 'var(--text-dim, #9aa0a8)', marginBottom: 8, lineHeight: 1.5 }}>
-          Drag to reorder (or use the arrows), most wanted first. The advice follows this order: it kills the architect whose result is
-          highest here, upgrades a room rather than replacing it with one of the same family, and skips rooms that can no longer reach
-          tier 3 with the incursions left.
-        </div>
-        {cfg && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxWidth: 420 }}>
-            {cfg.order.map((f, i) => (
+      {cfg && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxWidth: 420 }}>
+          {items.map((item, i) => {
+            const isCut = item === CUT
+            const highlight = over === i && dragging !== null && dragging !== i
+            const rank = i + (i > cfg.wanted ? 0 : 1)
+            return (
               <div
-                key={f}
+                key={item}
                 draggable
                 onDragStart={(e) => {
                   setDragging(i)
@@ -94,55 +207,83 @@ export function Panel({ ctx }: { ctx: ScalpelPluginContext }) {
                 }}
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: '14px 18px 1fr 18px 18px',
+                  gridTemplateColumns: '14px 1fr 18px 18px',
                   alignItems: 'center',
                   gap: 6,
-                  padding: '4px 6px',
+                  padding: isCut ? '2px 6px' : '4px 6px',
                   borderRadius: 4,
-                  background: 'var(--bg, #0c0e12)',
-                  border: `1px solid ${over === i && dragging !== null && dragging !== i ? 'var(--accent, #c8a060)' : 'var(--border, #2a2f38)'}`,
+                  background: isCut ? 'transparent' : 'var(--bg, #0c0e12)',
+                  border: `1px ${isCut ? 'dashed' : 'solid'} ${highlight || isCut ? accent : 'var(--border, #2a2f38)'}`,
                   opacity: dragging === i ? 0.5 : 1,
                   cursor: 'grab',
                 }}
               >
-                <span style={{ color: 'var(--text-dim, #9aa0a8)', letterSpacing: -2 }}>⋮⋮</span>
-                <span style={{ color: 'var(--text-dim, #9aa0a8)' }}>{i + 1}.</span>
-                <span>{T3_ROOM[f]}</span>
-                <button type="button" title="Move up" disabled={i === 0} onClick={() => reorder(i, i - 1)} style={{ ...iconButton, opacity: i === 0 ? 0.3 : 1 }}>
+                <span style={{ color: dim, letterSpacing: -2 }}>⋮⋮</span>
+                {isCut ? (
+                  <span style={{ color: accent, fontSize: 11, letterSpacing: 1, textAlign: 'center' }}>WANTED ▲ · ▼ IGNORED</span>
+                ) : (
+                  <RoomRow f={item} rank={rank} wanted={i < cfg.wanted} />
+                )}
+                <button
+                  type="button"
+                  title="Move up"
+                  disabled={i === 0}
+                  onClick={() => reorder(i, i - 1)}
+                  style={{ ...iconButton, opacity: i === 0 ? 0.3 : 1 }}
+                >
                   ▲
                 </button>
                 <button
                   type="button"
                   title="Move down"
-                  disabled={i === cfg.order.length - 1}
+                  disabled={i === items.length - 1}
                   onClick={() => reorder(i, i + 1)}
-                  style={{ ...iconButton, opacity: i === cfg.order.length - 1 ? 0.3 : 1 }}
+                  style={{ ...iconButton, opacity: i === items.length - 1 ? 0.3 : 1 }}
                 >
                   ▼
                 </button>
               </div>
-            ))}
-            <button type="button" onClick={() => save({ order: [...DEFAULT_CONFIG.order] })} style={{ ...linkButton, alignSelf: 'start', marginTop: 4 }}>
+            )
+          })}
+          <div style={{ display: 'flex', gap: 16, marginTop: 4 }}>
+            <button type="button" onClick={() => save({ ...DEFAULT_CONFIG, order: [...DEFAULT_CONFIG.order] })} style={linkButton}>
               Reset to defaults
             </button>
+            <button type="button" onClick={() => ctx.openExternal('https://www.poewiki.net/wiki/Incursion_room')} style={linkButton}>
+              Room details on poewiki
+            </button>
           </div>
-        )}
-      </div>
+        </div>
+      )}
+    </div>
+  )
+}
 
+// --- Tab ----------------------------------------------------------------------
+
+export function Panel({ ctx }: { ctx: ScalpelPluginContext }) {
+  const [last, setLast] = useState<LastLog | null>(null)
+  const reloadLog = () => void ctx.storage.get<LastLog>(STORAGE_LAST_LOG).then(setLast).catch(() => undefined)
+  useEffect(reloadLog, [])
+
+  return (
+    <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12, overflow: 'auto', height: '100%' }}>
+      <HotkeyBox ctx={ctx} />
+      <PriorityBox ctx={ctx} />
       <div style={box}>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
           <span style={{ fontWeight: 600 }}>Last reading</span>
-          <button type="button" onClick={reloadLog} style={{ background: 'transparent', color: 'var(--accent, #c8a060)', border: 'none', cursor: 'pointer' }}>
+          <button type="button" onClick={reloadLog} style={linkButton}>
             Refresh
           </button>
         </div>
         {last ? (
           <>
-            <div style={{ color: 'var(--text-dim, #9aa0a8)', marginBottom: 6 }}>{new Date(last.at).toLocaleString()}</div>
+            <div style={{ color: dim, marginBottom: 6 }}>{new Date(last.at).toLocaleString()}</div>
             <pre style={{ margin: 0, fontSize: 11, whiteSpace: 'pre-wrap', userSelect: 'text' }}>{last.log.join('\n')}</pre>
           </>
         ) : (
-          <div style={{ color: 'var(--text-dim, #9aa0a8)' }}>No reading yet.</div>
+          <div style={{ color: dim }}>No reading yet.</div>
         )}
       </div>
     </div>

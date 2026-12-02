@@ -25,7 +25,7 @@ import { APEX, BOX_H, BOX_W, type Edge, edges, ENTRANCE, Layout, sameRow, SLOT_C
 import type { Ocr, OcrLine, Layout as OcrLayout, Rect } from './ocr'
 import { backup as backupDoor, plan, reachable } from './plan'
 import type { Prim } from './prims'
-import { type Config, findRoom, levenshtein, normalize, type Room } from './rooms'
+import { type Config, findRoom, isWanted, levenshtein, normalize, type Room } from './rooms'
 
 
 export interface Analysis {
@@ -261,10 +261,10 @@ export async function analyze(img: RgbaImage, ocr: Ocr, cfg: Config): Promise<An
   const after = slotRoom.slice()
   if (current !== null && (verdict.type === 'kill' || verdict.type === 'reroll')) after[current] = verdict.choice.target
 
-  // 6. Doors: every S tier room, the Apex and the current room must connect to
+  // 6. Doors: every wanted room, the Apex and the current room must connect to
   // the Entrance. The current room is included even when it is not S tier: its
-  // doors can only be opened now, and it may become S tier later.
-  const terminals = [APEX, ...after.flatMap((r, i) => (r?.sTier ? [i] : []))]
+  // doors can only be opened now, and it may become wanted later.
+  const terminals = [APEX, ...after.flatMap((r, i) => (isWanted(r, cfg) ? [i] : []))]
   if (current !== null && !terminals.includes(current)) terminals.push(current)
   const reach = reachable(conn, ENTRANCE)
   const missing = plan(conn, ENTRANCE, terminals, current)
@@ -279,7 +279,7 @@ export async function analyze(img: RgbaImage, ocr: Ocr, cfg: Config): Promise<An
   const fromCurrent = ([a, b]: Edge): Edge => (b === current ? [b, a] : [a, b])
   if (verdict.type === 'kill' || verdict.type === 'reroll') {
     const c = verdict.choice
-    const t3 = c.target?.sTier ? `, T3 chance ${(reachT3(c.target.tier, outlook) * 100).toFixed(0)}%` : ''
+    const t3 = isWanted(c.target, cfg) ? `, T3 chance ${(reachT3(c.target.tier, outlook) * 100).toFixed(0)}%` : ''
     log.push(`verdict: ${verdict.type} ${c.architect} ${choiceTitle(c)} -> ${targetName(c)}${t3}`)
   } else log.push(`verdict: ${verdict.type}`)
   for (const e of doorsNow) {

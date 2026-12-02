@@ -4,28 +4,34 @@ A [Scalpel](https://github.com/scalpelpoe/scalpel) plugin for Path of Exile 1 th
 
 Press the hotkey while the temple screen is open. A small box appears at the right edge of the game:
 
-![Badges](docs/badges.v5.png)
+![Badges](docs/badges.v6.png)
 
 <sub>Three of these are real results from test screenshots; the RIGHT UPGRADE one is drawn by the same code on a clean screenshot, since none of the test screenshots ends in an upgrade.</sub>
 
-- **Top line:** the architect to kill. **LEFT** (red) / **RIGHT** (blue) is the architect's side in the incursion panel; **CHANGE** (green) / **UPGRADE** (yellow) is what killing them does to the room.
-- **DOOR (below the divider):** the direction of the door to open from this room (UP, DOWN, LEFT, RIGHT or a diagonal such as UP RIGHT). **BACKUP** marks a backup door: the room's shortest link to the Entrance needs no door here, so it opens a second route instead.
+- **SELECTION:** the architect to kill. **LEFT** (red) / **RIGHT** (blue) is the architect's side in the incursion panel; **CHANGE** (green) / **UPGRADE** (yellow) is what killing them does to the room.
+- **DOOR:** the direction of the door to open from this room (UP, DOWN, LEFT, RIGHT or a diagonal such as UP RIGHT). **BACKUP** marks a backup door: the room's shortest link to the Entrance needs no door here, so it opens a second route instead.
 
 Nothing else is drawn. Press the hotkey again (or Esc) to hide it.
 
-![Example](docs/example.v5.webp)
+![Example](docs/example.v6.webp)
 
 ## Strategy
 
-- Only S tier families matter: **Atziri** (Cradle of Creation), **Gems** (Doryani's Institute), **Corrupting** (Locus of Corruption), **Sacrificing** (Apex of Ascension) and **Currency** (Wealth of the Vaal). Room names follow the [wiki](https://www.poewiki.net/wiki/Incursion_room).
+- By default only the S tier families are **wanted**: **Atziri** (Cradle of Creation), **Gems** (Doryani's Institute), **Corrupting** (Locus of Corruption), **Sacrificing** (Apex of Ascension) and **Currency** (Wealth of the Vaal). Room names follow the [wiki](https://www.poewiki.net/wiki/Incursion_room).
 - It kills the architect whose result is **highest in your room priority** (default Cradle > Gems > Corrupting > Sacrificing > Currency). Within the same family, the higher tier wins, so an upgrade beats a fresh tier 1 room.
 - It skips a result that can no longer reach tier 3 with the incursions left (read from "N Incursions Remaining"), and it never replaces the current room with something lower in your priority.
-- If no result is S tier and one architect would only upgrade a non S room, it kills the **CHANGE** architect, so the room offers two fresh results next time.
-- Every S tier room, the Apex and the current room must connect to the Entrance. It plans the fewest doors and shows only the ones you can open now.
+- If no result is wanted and one architect would only upgrade a room that is not wanted, it kills the **CHANGE** architect, so the room offers two fresh results next time.
+- Every wanted room, the Apex and the current room must connect to the Entrance. It plans the fewest doors and shows only the ones you can open now.
 
 ## Settings
 
-Open the plugin's **Incursion** tab in Scalpel. Under **Room priority**, drag the five S tier rooms (or use the arrows) into the order you want, most wanted first; **Reset to defaults** restores the default order. Changes apply the next time you open the overlay. The tab also shows what the last reading saw.
+Everything is in the plugin's **Incursion** tab in Scalpel:
+
+- **Hotkey:** click the field and press a key to bind the overlay (the same binding as **Toggle Incursion Helper** in Settings → Macros).
+- **Room priority:** all 25 room families, most wanted first. Drag them (or use the arrows) into your order. The **WANTED / IGNORED** line splits them: rooms above it are wanted, rooms below it do not matter. Drag the line too. Hover a room to see its tiers and what it does. **Reset to defaults** restores the default order.
+- **Last reading:** what the last overlay run saw, for troubleshooting.
+
+Changes apply the next time you open the overlay.
 
 ## Install
 
@@ -33,7 +39,7 @@ Until it is listed in Scalpel's registry, sideload it:
 
 1. Download `plugin.js` and `manifest.json` from [Releases](https://github.com/portlek/scalpel-incursion/releases).
 2. In Scalpel: Settings → Developer → Developer mode → **Load unpacked plugin...**, and pick the folder with both files.
-3. Bind **Toggle Incursion Helper** in Settings → Macros.
+3. Open the **Incursion** tab and set a hotkey.
 
 Needs Scalpel 1.0.7 or newer on Windows. The game must run windowed or windowed fullscreen.
 

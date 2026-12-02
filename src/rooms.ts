@@ -41,18 +41,28 @@ export interface Room {
 export const S_FAMILIES = ['Atziri', 'Gems', 'Corrupting', 'Sacrificing', 'Currency'] as const
 export type SFamily = (typeof S_FAMILIES)[number]
 
+/** Families that have rooms (every family except the empty placeholders). */
+export type RoomFamily = Exclude<Family, 'Empty'>
+
 /** What the user can change in the plugin tab. */
 export interface Config {
-  /** S tier families, most wanted first. Advice follows this order. */
-  order: SFamily[]
+  /** Every room family, most wanted first. Advice follows this order. */
+  order: RoomFamily[]
+  /** How many families at the top of `order` are wanted (treated as S tier:
+   *  worth killing for and linked to the Entrance). The rest do not matter. */
+  wanted: number
 }
 
-export const DEFAULT_CONFIG: Config = { order: [...S_FAMILIES] }
+/** True when `r` belongs to one of the wanted families in `cfg`. */
+export function isWanted(r: Room | null | undefined, cfg: Config): r is Room {
+  if (!r || r.family === 'Empty') return false
+  const i = cfg.order.indexOf(r.family)
+  return i >= 0 && i < cfg.wanted
+}
 
-/** Tie-break between S tier families: higher is preferred. Default order is
- *  Cradle of Creation > Gems > Corrupting > Sacrificing > Currency. */
-export function priority(r: Room, order: readonly SFamily[] = S_FAMILIES): number {
-  const i = (order as readonly string[]).indexOf(r.family)
+/** Place of the room's family in the order: higher is preferred. */
+export function priority(r: Room, order: readonly RoomFamily[]): number {
+  const i = r.family === 'Empty' ? -1 : order.indexOf(r.family)
   return i < 0 ? 0 : order.length - i
 }
 
@@ -85,6 +95,20 @@ const FAMILIES: [Family, boolean, [string, string, string]][] = [
   ['Powerup', false, ['Shrine of Empowerment', 'Sanctum of Unity', 'Temple Nexus']],
   ['Legion', false, ['Hall of Mettle', 'Hall of Heroes', 'Hall of Legends']],
 ]
+
+/** Default order: the S tier families (most expensive tier 3 first), then the
+ *  rest in wiki order. Only the S tier families are wanted by default. */
+export const DEFAULT_ORDER: RoomFamily[] = [
+  ...S_FAMILIES,
+  ...FAMILIES.map(([f]) => f as RoomFamily).filter((f) => !(S_FAMILIES as readonly string[]).includes(f)),
+]
+
+export const DEFAULT_CONFIG: Config = { order: [...DEFAULT_ORDER], wanted: S_FAMILIES.length }
+
+/** Tier 1, 2 and 3 room names of a family. */
+export function familyRooms(f: RoomFamily): [string, string, string] {
+  return FAMILIES.find(([x]) => x === f)![2]
+}
 
 /** Untiered rooms (no resident architect) plus the two fixed rooms. */
 const PLACEHOLDERS = [

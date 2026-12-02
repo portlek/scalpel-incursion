@@ -41,4 +41,4 @@ addId(join(pluginsRoot, 'installed.json'), PLUGIN_ID)
 addId(join(pluginsRoot, 'unpacked.json'), PLUGIN_ID)
 
 console.log(`Installed ${PLUGIN_ID} → ${destDir}`)
-console.log('Restart Scalpel, then bind "Toggle Incursion Helper" in Settings → Macros.')
+console.log('Restart Scalpel, then set a hotkey in the Incursion tab.')

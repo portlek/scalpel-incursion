@@ -81,33 +81,36 @@ export function renderSvg(prims: Prim[], w: number, h: number, measure: Measure 
         const titleW = p.title.reduce((sum, [t]) => sum + measure(t, titleSize), 0)
         const capW = measure(p.caption[0], capSize)
         const bw = Math.max(Math.max(titleW, capW) + px(30), px(190))
-        const bh = px(222)
+        const bh = px(242)
         const bx = Math.max(0, w - p.margin - bw)
         const cx = bx + bw / 2
         out.push(box(bx, p.y, bw, bh))
+        // Labelled dividers, a label centred on the line: line, LABEL, line.
+        // SELECTION heads the architect, DOOR the arrow below.
+        const labelSize = px(16)
+        const divider = (dy: number, label: string) => {
+          // Half the label plus a gap; letter-spacing (1px a letter) is added since measure() ignores it.
+          const half = (measure(label, labelSize) * 1.1 + label.length) / 2 + px(10)
+          const line = (x1: number, x2: number) =>
+            `<line x1="${r(x1)}" y1="${r(dy)}" x2="${r(x2)}" y2="${r(dy)}" stroke="${BORDER}" stroke-opacity="0.6" stroke-width="${Math.max(1, px(2))}"/>`
+          out.push(
+            line(bx + px(14), cx - half),
+            `<text x="${r(cx)}" y="${r(dy)}" text-anchor="middle" dominant-baseline="central" fill="${LABEL}" font-size="${labelSize}" letter-spacing="1">${label}</text>`,
+            line(cx + half, bx + bw - px(14)),
+          )
+        }
+        divider(p.y + px(18), 'SELECTION')
         const spans = p.title.map(([t, color]) => `<tspan fill="${color}">${esc(t)}</tspan>`).join('')
         out.push(
-          `<text x="${r(cx)}" y="${r(p.y + px(10))}" text-anchor="middle" dominant-baseline="hanging" font-size="${titleSize}" xml:space="preserve">${spans}</text>`,
+          `<text x="${r(cx)}" y="${r(p.y + px(32))}" text-anchor="middle" dominant-baseline="hanging" font-size="${titleSize}" xml:space="preserve">${spans}</text>`,
         )
+        divider(p.y + px(90), 'DOOR')
         out.push(
-          `<text x="${r(cx)}" y="${r(p.y + px(186))}" text-anchor="middle" dominant-baseline="hanging" fill="${p.caption[1]}" font-size="${capSize}">${esc(p.caption[0])}</text>`,
-        )
-        // Divider labelled DOOR: the arrow below is the door, not the architect.
-        const dy = p.y + px(68)
-        const labelSize = px(16)
-        // Label centred on the line: line, DOOR, line. Half the label plus a gap;
-        // letter-spacing (4 x 1px) is added since measure() ignores it.
-        const half = (measure('DOOR', labelSize) * 1.1 + 4) / 2 + px(10)
-        const line = (x1: number, x2: number) =>
-          `<line x1="${r(x1)}" y1="${r(dy)}" x2="${r(x2)}" y2="${r(dy)}" stroke="${BORDER}" stroke-opacity="0.6" stroke-width="${Math.max(1, px(2))}"/>`
-        out.push(
-          line(bx + px(14), cx - half),
-          `<text x="${r(cx)}" y="${r(dy)}" text-anchor="middle" dominant-baseline="central" fill="${LABEL}" font-size="${labelSize}" letter-spacing="1">DOOR</text>`,
-          line(cx + half, bx + bw - px(14)),
+          `<text x="${r(cx)}" y="${r(p.y + px(206))}" text-anchor="middle" dominant-baseline="hanging" fill="${p.caption[1]}" font-size="${capSize}">${esc(p.caption[0])}</text>`,
         )
         // One door: an arrow through the centre. Several: arrows out from the centre.
         const ccx = cx
-        const ccy = p.y + px(128)
+        const ccy = p.y + px(148)
         const [t1, t2] = p.arrows.length === 1 ? [-38, 38] : [12, 46]
         for (const [ux, uy] of p.arrows) {
           out.push(arrow(ccx + ux * t1 * p.s, ccy + uy * t1 * p.s, ccx + ux * t2 * p.s, ccy + uy * t2 * p.s, p.caption[1], px(10)))

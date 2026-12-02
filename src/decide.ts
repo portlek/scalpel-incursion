@@ -1,6 +1,6 @@
 /** Which architect to kill: parsing the incursion panel and valuing the results. */
 
-import { type Config, levenshtein, matchRoomPrefix, normalize, priority, type Room } from './rooms'
+import { type Config, isWanted, levenshtein, matchRoomPrefix, normalize, priority, type Room } from './rooms'
 
 export const GREEN = '#40FF70'
 export const CYAN = '#00E5FF'
@@ -118,32 +118,32 @@ function cmp(a: Key, b: Key): number {
   return 0
 }
 
-/** Ordering of room outcomes, following the player's family order: an S tier
+/** Ordering of room outcomes, following the player's family order: a wanted
  *  room that can still reach tier 3 with the incursions left comes first, then
  *  the family's place in the order, then the tier (so an upgrade beats a fresh
- *  room of the same family). Non S rooms rank lowest. */
+ *  room of the same family). Rooms that are not wanted rank lowest. */
 function rank(r: Room | null, o: Outlook, cfg: Config): Key {
-  if (!r?.sTier) return [0, 0, 0]
+  if (!isWanted(r, cfg)) return [0, 0, 0]
   return [reachT3(r.tier, o) > 0 ? 1 : 0, priority(r, cfg.order), r.tier]
 }
 
 /**
- * Kill the architect whose result is the best S tier room, judged by `rank`;
- * keep the room when no result beats it; if nothing is S tier the choice does
- * not matter. When nothing is S tier and one result is a non S upgrade, change
- * the room instead (reroll).
+ * Kill the architect whose result is the best wanted room, judged by `rank`;
+ * keep the room when no result beats it; if nothing is wanted the choice does
+ * not matter. When nothing is wanted and one result upgrades a room that is
+ * not wanted, change the room instead (reroll).
  */
 export function decide(cur: Room | null, choices: Choice[], o: Outlook, cfg: Config): Verdict {
   const curRank = rank(cur, o, cfg)
-  const improves = (c: Choice) => !!c.target?.sTier && cmp(rank(c.target, o, cfg), curRank) > 0
+  const improves = (c: Choice) => isWanted(c.target, cfg) && cmp(rank(c.target, o, cfg), curRank) > 0
   const key = (c: Choice): Key => [improves(c) ? 1 : 0, ...rank(c.target, o, cfg), c.kind === 'upgrade' ? 1 : 0]
   // Like Rust's max_by_key: the last of equal maxima wins.
   let best: Choice | null = null
   for (const c of choices) if (!best || cmp(key(c), key(best)) >= 0) best = c
   if (!best) return { type: 'unread' }
   if (improves(best)) return { type: 'kill', choice: best }
-  if (cur?.sTier) return { type: 'killNone' }
-  const deadEnd = choices.some((c) => c.kind === 'upgrade' && !c.target?.sTier)
+  if (isWanted(cur, cfg)) return { type: 'killNone' }
+  const deadEnd = choices.some((c) => c.kind === 'upgrade' && !isWanted(c.target, cfg))
   const change = choices.find((c) => c.kind === 'change')
   return change && deadEnd ? { type: 'reroll', choice: change } : { type: 'doesntMatter' }
 }

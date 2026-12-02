@@ -3,7 +3,7 @@ import { type Choice, decide, type Kind, type Outlook, parseChoice, parseRemaini
 import { APEX, ENTRANCE, type Edge } from '../src/layout'
 import { backup, plan } from '../src/plan'
 import { DEFAULT_CONFIG, matchRoom, matchRoomPrefix, type Room } from '../src/rooms'
-import { cleanOrder } from '../src/settings'
+import { cleanConfig, cleanOrder } from '../src/settings'
 
 const room = (name: string): Room | null => matchRoom(name)?.room ?? null
 const choice = (kind: Kind, target: string): Choice => ({ architect: target, kind, target: room(target), rawTarget: target, right: null })
@@ -114,13 +114,29 @@ describe('decide', () => {
   })
 
   it("follows the player's order", () => {
-    const currencyFirst = { order: cleanOrder(['Currency']) }
-    expect(currencyFirst.order).toEqual(['Currency', 'Atziri', 'Gems', 'Corrupting', 'Sacrificing'])
+    const currencyFirst = cleanConfig(['Currency'], 5)
+    expect(currencyFirst.order.slice(0, 5)).toEqual(['Currency', 'Atziri', 'Gems', 'Corrupting', 'Sacrificing'])
+    expect(currencyFirst.order).toHaveLength(25)
     const d = (cur: string, cs: Choice[]) => killed(decide(room(cur), cs, MID, currencyFirst))
     expect(d('Cloister', [choice('change', 'Sacrificial Chamber'), choice('change', 'Vault')])).toBe('Vault')
     expect(d('Vault', [choice('upgrade', 'Treasury'), choice('change', 'Corruption Chamber')])).toBe('Treasury')
     expect(d('Cellar', [choice('change', 'Vault'), choice('change', 'Cradle of Creation')])).toBe('Vault')
-    expect(cleanOrder(['Gems', 'Gems', 'Nope', 3])).toEqual(['Gems', 'Atziri', 'Corrupting', 'Sacrificing', 'Currency'])
+    expect(cleanOrder(['Gems', 'Gems', 'Nope', 3]).slice(0, 6)).toEqual(['Gems', 'Atziri', 'Corrupting', 'Sacrificing', 'Currency', 'Strongboxes'])
+  })
+
+  it('treats only rooms above the line as wanted', () => {
+    // Defaults: Breach is below the line, so the choice does not matter.
+    const pick = [choice('change', 'Anomaly Research Lab'), choice('change', 'Hatchery')]
+    expect(killed(decide(room('Cellar'), pick, MID, P))).toBe('any')
+    // Breach moved to the top and the line moved down by one: now it is wanted.
+    const breachFirst = cleanConfig(['Breach'], 6)
+    expect(killed(decide(room('Cellar'), pick, MID, breachFirst))).toBe('Anomaly Research Lab')
+    expect(killed(decide(room('Cellar'), [choice('change', 'Vault'), ...pick], MID, breachFirst))).toBe('Anomaly Research Lab')
+    // Line at the top: nothing is wanted, not even Cradle of Creation.
+    const nothing = cleanConfig(null, 0)
+    expect(killed(decide(room('Cellar'), [choice('change', 'Cradle of Creation'), choice('change', 'Hatchery')], MID, nothing))).toBe('any')
+    expect(cleanConfig(null, 99).wanted).toBe(25)
+    expect(cleanConfig(null, 'x').wanted).toBe(5)
   })
 
   it('reach chances and remaining count', () => {
