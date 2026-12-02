@@ -95,12 +95,15 @@ export function renderSvg(prims: Prim[], w: number, h: number, measure: Measure 
         // Divider labelled DOOR: the arrow below is the door, not the architect.
         const dy = p.y + px(68)
         const labelSize = px(16)
-        const labelX = bx + px(14)
-        // + letter-spacing (4 x 1px) and a gap; measure() ignores letter-spacing.
-        const lineX = labelX + measure('DOOR', labelSize) * 1.1 + 4 + px(10)
+        // Label centred on the line: line, DOOR, line. Half the label plus a gap;
+        // letter-spacing (4 x 1px) is added since measure() ignores it.
+        const half = (measure('DOOR', labelSize) * 1.1 + 4) / 2 + px(10)
+        const line = (x1: number, x2: number) =>
+          `<line x1="${r(x1)}" y1="${r(dy)}" x2="${r(x2)}" y2="${r(dy)}" stroke="${BORDER}" stroke-opacity="0.6" stroke-width="${Math.max(1, px(2))}"/>`
         out.push(
-          `<text x="${r(labelX)}" y="${r(dy)}" dominant-baseline="central" fill="${LABEL}" font-size="${labelSize}" letter-spacing="1">DOOR</text>`,
-          `<line x1="${r(lineX)}" y1="${r(dy)}" x2="${r(bx + bw - px(14))}" y2="${r(dy)}" stroke="${BORDER}" stroke-opacity="0.6" stroke-width="${Math.max(1, px(2))}"/>`,
+          line(bx + px(14), cx - half),
+          `<text x="${r(cx)}" y="${r(dy)}" text-anchor="middle" dominant-baseline="central" fill="${LABEL}" font-size="${labelSize}" letter-spacing="1">DOOR</text>`,
+          line(cx + half, bx + bw - px(14)),
         )
         // One door: an arrow through the centre. Several: arrows out from the centre.
         const ccx = cx

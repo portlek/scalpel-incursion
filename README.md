@@ -4,7 +4,7 @@ A [Scalpel](https://github.com/scalpelpoe/scalpel) plugin for Path of Exile 1 th
 
 Press the hotkey while the temple screen is open. A small box appears at the right edge of the game:
 
-![Badges](docs/overlay-badges-upgrade.png)
+![Badges](docs/badges.v5.png)
 
 <sub>Three of these are real results from test screenshots; the RIGHT UPGRADE one is drawn by the same code on a clean screenshot, since none of the test screenshots ends in an upgrade.</sub>
 
@@ -13,7 +13,7 @@ Press the hotkey while the temple screen is open. A small box appears at the rig
 
 Nothing else is drawn. Press the hotkey again (or Esc) to hide it.
 
-![Example](docs/overlay-example-door.webp)
+![Example](docs/example.v5.webp)
 
 ## Strategy
 
