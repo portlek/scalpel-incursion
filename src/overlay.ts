@@ -1,6 +1,7 @@
 /** The annotation overlay: capture the temple window, analyse it, draw the badge. */
 
 import type { GameCapture, ScalpelPluginContext } from '@scalpelpoe/plugin-sdk'
+import { pasteInto, readRect } from './capture'
 import { createWorker } from 'tesseract.js'
 import { analyze } from './analyze'
 import { GRAY } from './decide'
@@ -39,6 +40,37 @@ function getOcr(): Promise<Ocr> {
   return ocrPromise
 }
 
+/** Where the frame sits over the game: frame size, frame px per CSS px, and
+ *  the frame's top-left in game CSS px. */
+type Frame = Pick<GameCapture, 'width' | 'height' | 'scale' | 'origin'>
+
+/** Game size and scale of the last capture, to request only the read area. */
+let known: { width: number; height: number; scale: number } | null = null
+
+/** The whole game window as an image. The first capture takes the full frame;
+ *  later ones only `readRect` of it (the rest stays black), which keeps the
+ *  work on Scalpel's main process, and with it the mouse stall, small. */
+async function captureTemple(ctx: ScalpelPluginContext): Promise<{ img: RgbaImage; frame: Frame; captured: string } | null> {
+  if (known) {
+    const { width: gw, height: gh, scale } = known
+    const w = Math.round(gw * scale)
+    const h = Math.round(gh * scale)
+    const r = readRect(w, h)
+    const cap = await ctx.captureGameWindow({ x: r.x / scale, y: r.y / scale, width: r.width / scale, height: r.height / scale })
+    if (!cap) return null
+    if (cap.gameSize.width === gw && cap.gameSize.height === gh && cap.scale === scale) {
+      const part: RgbaImage = { width: cap.width, height: cap.height, data: cap.pixels }
+      const img = pasteInto(w, h, part, Math.round(cap.origin.x * scale), Math.round(cap.origin.y * scale))
+      return { img, frame: { width: w, height: h, scale, origin: { x: 0, y: 0 } }, captured: `area ${cap.width}x${cap.height}` }
+    }
+    // The window changed size: take a full frame again.
+  }
+  const cap = await ctx.captureGameWindow()
+  if (!cap) return null
+  known = { width: cap.gameSize.width, height: cap.gameSize.height, scale: cap.scale }
+  return { img: { width: cap.width, height: cap.height, data: cap.pixels }, frame: cap, captured: `full ${cap.width}x${cap.height}` }
+}
+
 export function mountOverlay(ctx: ScalpelPluginContext, container: HTMLElement): () => void {
   const measure = canvasMeasure()
   const layer = document.createElement('div')
@@ -48,7 +80,7 @@ export function mountOverlay(ctx: ScalpelPluginContext, container: HTMLElement):
 
   /** Puts frame-px SVG markup over the game window (the SVG's viewBox is the
    *  captured frame; its CSS size is the frame mapped back to game CSS px). */
-  const show = (svgMarkup: string, cap: GameCapture) => {
+  const show = (svgMarkup: string, cap: Frame) => {
     layer.innerHTML = svgMarkup
     const svg = layer.querySelector('svg')
     if (!svg) return
@@ -58,9 +90,17 @@ export function mountOverlay(ctx: ScalpelPluginContext, container: HTMLElement):
   }
 
   /** Placeholder while OCR runs: the same box, grey. */
-  const pending = (cap: GameCapture, caption: string) => {
+  const pending = (cap: Frame, caption: string) => {
     const s = cap.height / 1125
-    const badge: Prim = { type: 'badge', y: Math.round(610 * s), margin: Math.round(8 * s), s, title: [['…', GRAY]], arrows: [], caption: [caption, GRAY] }
+    const badge: Prim = {
+      type: 'badge',
+      y: Math.round(610 * s),
+      margin: Math.round(8 * s),
+      s,
+      title: [['…', GRAY]],
+      arrows: [],
+      caption: [caption, GRAY],
+    }
     show(renderSvg([badge], cap.width, cap.height, measure), cap)
   }
 
@@ -69,23 +109,21 @@ export function mountOverlay(ctx: ScalpelPluginContext, container: HTMLElement):
     layer.innerHTML = '' // nothing of ours in the capture
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
     const t0 = performance.now()
-    const cap = await ctx.captureGameWindow()
+    const got = await captureTemple(ctx)
     const tCap = performance.now()
     if (id !== run) return
-    if (!cap) return // PoE not focused
+    if (!got) return // PoE not focused
+    const { img, frame: cap, captured } = got
     pending(cap, ocrPromise ? 'reading' : 'loading OCR')
     try {
       const [ocr, cfg] = await Promise.all([getOcr(), loadConfig(ctx)])
       const tOcr = performance.now()
-      const img: RgbaImage = { width: cap.width, height: cap.height, data: cap.pixels }
       const a = await analyze(img, ocr, cfg)
       const tEnd = performance.now()
       if (id !== run) return
       show(renderSvg(a.prims, cap.width, cap.height, measure), cap)
       const ms = (from: number, to: number) => `${Math.round(to - from)} ms`
-      a.log.push(
-        `time: capture ${ms(t0, tCap)}, OCR start ${ms(tCap, tOcr)}, analysis ${ms(tOcr, tEnd)} (${WORKERS} workers, ${cap.width}x${cap.height})`,
-      )
+      a.log.push(`time: capture ${ms(t0, tCap)}, OCR start ${ms(tCap, tOcr)}, analysis ${ms(tOcr, tEnd)} (${WORKERS} workers, ${captured})`)
       void ctx.storage.set(STORAGE_LAST_LOG, { at: Date.now(), log: a.log })
     } catch (e) {
       ctx.log('incursion: analysis failed', e)

@@ -15,6 +15,7 @@ import { analyze, doorDir } from '../src/analyze'
 import { CYAN, titleParts } from '../src/decide'
 import type { Prim } from '../src/prims'
 import type { RgbaImage } from '../src/image'
+import { maskToReadArea } from '../src/capture'
 import { type Ocr, ocrPool, tesseractOcr } from '../src/ocr'
 import { renderSvg } from '../src/render'
 import { DEFAULT_CONFIG } from '../src/rooms'
@@ -90,6 +91,17 @@ async function load(path: string): Promise<RgbaImage> {
   const { data, info } = await sharp(path).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
   return { width: info.width, height: info.height, data: new Uint8ClampedArray(data.buffer, data.byteOffset, data.byteLength) }
 }
+
+describe('region capture', () => {
+  // Later captures only cover READ_AREA (the rest is black): the reading must not change.
+  it('reads the same from the read area alone', async () => {
+    const img = await load('testdata/temple6.webp')
+    const keep = (log: string[]) => log.filter((l) => /^(slot|connections|current|choice|verdict|plan|cut off)/.test(l))
+    const full = await analyze(img, ocr, DEFAULT_CONFIG)
+    const part = await analyze(maskToReadArea(img), ocr, DEFAULT_CONFIG)
+    expect(keep(part.log)).toEqual(keep(full.log))
+  }, 60_000)
+})
 
 describe('screenshots', () => {
   mkdirSync('test-output', { recursive: true })
